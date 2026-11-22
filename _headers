@@ -1,15 +1,13 @@
-# Cloudflare Pages headers config
-# All pages are static HTML, cache aggressively
-
+# Cloudflare Pages headers
 /*.html
   Cache-Control: public, max-age=3600
   X-Content-Type-Options: nosniff
-  X-Frame-Options: DENY
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
 
-/*.html; charset=utf-8
-  Cache-Control: public, max-age=3600
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
   X-Content-Type-Options: nosniff
-  X-Frame-Options: DENY
 
 /*
   X-Content-Type-Options: nosniff

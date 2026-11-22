@@ -178,3 +178,16 @@ Playwright 复测（390×844，按文档计）
   `<caption>`；移动端 `table` 仍是 `display: table`（语义不丢），只让 `th` 不换行。
 - 搜索浮层多了一个可见的关闭按钮（`[data-search-close]`，32×32，图标按钮），Esc 提示只留桌面；
   触发器带 `aria-keyshortcuts="Control+K Meta+K"` 与 `aria-expanded`，开合状态由 JS 同步。
+
+---
+
+## 部署
+
+- 源码仓库：https://github.com/lynx-Cs/blog
+- 线上地址：https://blog-9q3.pages.dev （Cloudflare Pages，项目名 `blog`，生产分支 `main`）
+- 手动发布：
+  ```bash
+  npx wrangler pages deploy . --project-name blog --branch main
+  ```
+  依赖 `CLOUDFLARE_ACCOUNT_ID=dbb57575b2cbc02403db121382a6f7d5`（或 `wrangler login` 后自动带出）。
+- 站点为 100% 静态文件，无需构建命令与输出目录，Pages 直接托管仓库根目录。

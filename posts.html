@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文章 · SinleyCoooper</title>
+<meta name="description" content="按分类与关键词浏览 SinleyCoooper 的算法、架构、网络与工具笔记。">
+<meta name="theme-color" content="#05060a">
+<meta name="color-scheme" content="dark light">
+<script>
+  /* 首帧前定主题：localStorage 优先，其次跟随系统，避免闪白/闪黑 */
+  (function () {
+    try {
+      var t = localStorage.getItem("sc-theme");
+      if (t !== "light" && t !== "dark") {
+        t = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+</script>
+<link rel="preload" as="image" href="assets/img/avatar.jpg">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">跳到主内容</a>
+<noscript>
+  <style>
+    @media (max-width: 1099px) {
+      .nojs-nav { display: inline-flex; position: fixed; left: 14px;
+        bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 100;
+        align-items: center; height: 44px; padding: 0 18px; border-radius: 999px;
+        background: #10131c; color: #fff; font-size: 14px;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, .28); }
+      #site-sidebar { visibility: visible; }
+      #site-sidebar:target { transform: none; }
+      #site-sidebar:target .nojs-close { display: flex; }
+    }
+  </style>
+  <a class="nojs-nav" href="#site-sidebar">站点导航</a>
+</noscript>
+<div class="ambient" aria-hidden="true">
+  <span class="ambient__blob ambient__blob--a"></span>
+  <span class="ambient__blob ambient__blob--b"></span>
+  <span class="ambient__blob ambient__blob--c"></span>
+</div>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html" aria-label="SinleyCoooper 首页">
+      <img class="brand__avatar" src="assets/img/avatar.jpg" alt="" width="32" height="32" decoding="async">
+      <span class="brand__name">SinleyCoooper</span>
+      <span class="brand__sep" aria-hidden="true"></span>
+      <span class="brand__root">/Blog</span>
+    </a>
+    <nav class="header-nav" aria-label="主导航">
+        <a class="header-nav__link" href="index.html">首页</a>
+        <a class="header-nav__link" href="posts.html" aria-current="page">文章</a>
+        <a class="header-nav__link" href="about.html">关于</a>
+    </nav>
+    <div class="header-actions">
+      <button class="search-trigger glass-pill" type="button" data-search-open aria-label="搜索文章" aria-haspopup="dialog" aria-controls="site-search" aria-keyshortcuts="Control+K Meta+K" aria-expanded="false">
+        <svg class="search-trigger__icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path></svg>
+        <span class="search-trigger__label">搜索</span>
+        <kbd class="search-trigger__kbd">⌘K</kbd>
+      </button>
+      <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="切换深色 / 浅色主题" aria-pressed="false">
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.6v2.2M12 19.2v2.2M4.4 12H2.2M21.8 12h-2.2M6.3 6.3 4.7 4.7M19.3 19.3l-1.6-1.6M17.7 6.3l1.6-1.6M4.7 19.3l1.6-1.6"></path></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14.6A8.4 8.4 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11Z"></path></svg>
+      </button>
+      <button class="icon-btn hamburger" type="button" data-drawer-toggle aria-label="打开站点导航" aria-expanded="false" aria-controls="site-sidebar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="drawer-scrim" data-drawer-scrim hidden></div>
+
+  <div class="shell">
+  <aside class="sidebar" id="site-sidebar" aria-label="站点导航">
+    <a class="nav-link nojs-close" href="#main"><span class="nav-link__text">收起导航</span></a>
+    <nav class="nav-group" aria-label="站点">
+      <div class="nav-group__title">站点</div>
+      <a class="nav-link" href="index.html"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">首页</span></a>
+      <a class="nav-link" href="posts.html" aria-current="page"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">全部文章</span><span class="count" aria-hidden="true">4</span></a>
+      <a class="nav-link" href="about.html"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">关于</span></a>
+      <a class="nav-link" href="about.html#resume"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">简历</span></a>
+    </nav>
+    <nav class="nav-group" aria-label="文章分类">
+      <div class="nav-group__title">分类</div>
+      <a class="nav-link" href="posts.html?category=algorithms"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">算法</span><span class="count" aria-hidden="true">1</span></a>
+      <a class="nav-link" href="posts.html?category=architecture"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">架构</span><span class="count" aria-hidden="true">1</span></a>
+      <a class="nav-link" href="posts.html?category=network"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">网络</span><span class="count" aria-hidden="true">1</span></a>
+      <span class="nav-link nav-link--disabled" aria-disabled="true"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">数据库</span><span class="count count--zero" aria-hidden="true">0</span></span>
+      <span class="nav-link nav-link--disabled" aria-disabled="true"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">系统设计</span><span class="count count--zero" aria-hidden="true">0</span></span>
+      <a class="nav-link" href="posts.html?category=tools"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">工具</span><span class="count" aria-hidden="true">1</span></a>
+    </nav>
+  </aside>
+    <main id="main" class="page" tabindex="-1">
+    <div class="page-head">
+      <p class="page-head__kicker">Archive</p>
+      <h1>文章</h1>
+      <p>四篇能直接拿去用的实践笔记：算法的不变量、缓存的一致性预算、HTTP/2 的边界，以及玻璃质感的性能账。</p>
+    </div>
+
+    <section class="filters glass--flat" aria-label="筛选文章">
+      <div class="filter-row">
+        <label class="filter-input">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path></svg>
+          <span class="sr-only">按关键词筛选</span>
+          <input type="search" placeholder="搜索标题、摘要、标签…" data-filter-input autocomplete="off">
+        </label>
+        <span class="filters__count" data-filter-count aria-live="off">4 / 4 篇</span>
+      </div>
+      <div class="chips" role="group" aria-label="按分类筛选">
+        <button class="chip is-active" type="button" data-cat="all" aria-pressed="true">全部<span class="chip__count">4</span></button>
+        <button class="chip" type="button" data-cat="algorithms" aria-pressed="false">算法<span class="chip__count">1</span></button>
+        <button class="chip" type="button" data-cat="architecture" aria-pressed="false">架构<span class="chip__count">1</span></button>
+        <button class="chip" type="button" data-cat="network" aria-pressed="false">网络<span class="chip__count">1</span></button>
+        <button class="chip chip--zero" type="button" data-cat="database" data-empty="true" aria-pressed="false">数据库<span class="chip__count">0</span></button>
+        <button class="chip chip--zero" type="button" data-cat="system-design" data-empty="true" aria-pressed="false">系统设计<span class="chip__count">0</span></button>
+        <button class="chip" type="button" data-cat="tools" aria-pressed="false">工具<span class="chip__count">1</span></button>
+      </div>
+    </section>
+
+    <h2 class="sr-only">文章列表</h2>
+    <div class="post-list" data-post-list>
+        <a class="post-row glass--flat" href="post-two-pointers.html"
+           data-cat="algorithms" data-cat-label="算法"
+           data-title="双指针：从有序数组到滑动窗口" data-excerpt="同一个不变量，三种写法：对撞指针把两数之和从 O(n²) 压到 O(n)，快慢指针在环上追及，滑动窗口把「连续子段」的暴力枚举摊平成线性。"
+           data-tags="双指针 滑动窗口 复杂度分析">
+          <span class="sheen" aria-hidden="true"></span>
+          <span class="post-row__meta"><span>2026-11-12</span><span class="dot"></span><span class="post-row__cat">算法</span><span class="dot"></span><span>8 分钟</span></span>
+          <h2 class="post-row__title">双指针：从有序数组到滑动窗口</h2>
+          <span class="post-row__excerpt">同一个不变量，三种写法：对撞指针把两数之和从 O(n²) 压到 O(n)，快慢指针在环上追及，滑动窗口把「连续子段」的暴力枚举摊平成线性。</span>
+          <span class="post-row__tags"><span class="tag">双指针</span><span class="tag">滑动窗口</span><span class="tag">复杂度分析</span></span>
+        </a>
+        <a class="post-row glass--flat" href="post-cache-aside.html"
+           data-cat="architecture" data-cat-label="架构"
+           data-title="缓存旁路：一致性、穿透与雪崩的工程取舍" data-excerpt="Cache-Aside 看起来只有 get / miss / set 三步，真正难的是删除顺序、并发窗口、热点 key 与雪崩时的兜底策略。"
+           data-tags="Redis 缓存一致性 降级">
+          <span class="sheen" aria-hidden="true"></span>
+          <span class="post-row__meta"><span>2026-10-26</span><span class="dot"></span><span class="post-row__cat">架构</span><span class="dot"></span><span>10 分钟</span></span>
+          <h2 class="post-row__title">缓存旁路：一致性、穿透与雪崩的工程取舍</h2>
+          <span class="post-row__excerpt">Cache-Aside 看起来只有 get / miss / set 三步，真正难的是删除顺序、并发窗口、热点 key 与雪崩时的兜底策略。</span>
+          <span class="post-row__tags"><span class="tag">Redis</span><span class="tag">缓存一致性</span><span class="tag">降级</span></span>
+        </a>
+        <a class="post-row glass--flat" href="post-http2.html"
+           data-cat="network" data-cat-label="网络"
+           data-title="HTTP/2 multiplexing 到底解决了什么" data-excerpt="多路复用消掉的是 HTTP 层的队头阻塞，不是 TCP 层的。理解这条边界，才知道为什么 HTTP/3 还要再换一次传输层。"
+           data-tags="HTTP/2 队头阻塞 TCP">
+          <span class="sheen" aria-hidden="true"></span>
+          <span class="post-row__meta"><span>2026-09-18</span><span class="dot"></span><span class="post-row__cat">网络</span><span class="dot"></span><span>7 分钟</span></span>
+          <h2 class="post-row__title">HTTP/2 multiplexing 到底解决了什么</h2>
+          <span class="post-row__excerpt">多路复用消掉的是 HTTP 层的队头阻塞，不是 TCP 层的。理解这条边界，才知道为什么 HTTP/3 还要再换一次传输层。</span>
+          <span class="post-row__tags"><span class="tag">HTTP/2</span><span class="tag">队头阻塞</span><span class="tag">TCP</span></span>
+        </a>
+        <a class="post-row glass--flat" href="post-ios-glass.html"
+           data-cat="tools" data-cat-label="工具"
+           data-title="把 Liquid Glass 做进网页：折射、模糊与性能预算" data-excerpt="玻璃质感 = 分层模糊 + 渐变描边 + 指针高光 + 一点点折射。每一层都要花 GPU 预算，所以得先算账再写样式。"
+           data-tags="Liquid Glass CSS 性能预算">
+          <span class="sheen" aria-hidden="true"></span>
+          <span class="post-row__meta"><span>2026-08-30</span><span class="dot"></span><span class="post-row__cat">工具</span><span class="dot"></span><span>9 分钟</span></span>
+          <h2 class="post-row__title">把 Liquid Glass 做进网页：折射、模糊与性能预算</h2>
+          <span class="post-row__excerpt">玻璃质感 = 分层模糊 + 渐变描边 + 指针高光 + 一点点折射。每一层都要花 GPU 预算，所以得先算账再写样式。</span>
+          <span class="post-row__tags"><span class="tag">Liquid Glass</span><span class="tag">CSS</span><span class="tag">性能预算</span></span>
+        </a>
+    </div>
+
+    <div class="empty" data-filter-empty role="status" aria-live="polite" hidden>
+      <div class="empty__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path></svg>
+      </div>
+      <h3>没有匹配的文章</h3>
+      <p>换个关键词，或者点「全部」看看。也可以直接按 ⌘K 打开搜索。</p>
+      <button class="btn" type="button" data-filter-reset>查看全部文章</button>
+    </div>
+
+    </main>
+  </div>
+<footer class="site-footer">
+  <div class="footer-card glass">
+    <div class="footer-card__top">
+      <div class="footer-card__sig">
+        <img class="footer-card__avatar" src="assets/img/avatar.jpg" alt="" width="28" height="28" decoding="async">
+        <span>SinleyCoooper</span>
+      </div>
+      <nav class="footer-card__links" aria-label="页脚导航">
+        <a href="posts.html">全部文章</a>
+        <a href="about.html">关于</a>
+        <a href="about.html#resume">简历</a>
+        <a href="#top">回到顶部</a>
+      </nav>
+    </div>
+    <div class="footer-card__meta">
+      <span>© 2026 SinleyCoooper</span>
+      <span>后端 / 算法 / 系统设计</span>
+      <span>纯静态 · 零外部请求</span>
+    </div>
+  </div>
+</footer>
+<div class="search-modal" id="site-search" data-search-modal hidden role="dialog" aria-modal="true" aria-label="搜索文章">
+  <div class="search-panel glass--strong">
+    <div class="search-field">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path></svg>
+      <label class="sr-only" for="search-q">搜索文章</label>
+      <input id="search-q" type="search" placeholder="搜索标题、摘要或标签…" data-search-input autocomplete="off" spellcheck="false">
+      <kbd class="search-esc">Esc</kbd>
+      <button class="search-close" type="button" data-search-close aria-label="关闭搜索">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </button>
+    </div>
+    <div class="search-body" data-search-results></div>
+    <div class="search-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd>选择</span>
+      <span><kbd>Enter</kbd>打开</span>
+      <span><kbd>Esc</kbd>关闭</span>
+      <span><kbd>⌘K</kbd>或<kbd>/</kbd>随时唤出</span>
+    </div>
+  </div>
+</div>
+<script src="assets/js/posts.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>缓存旁路：一致性、穿透与雪崩的工程取舍 · SinleyCoooper</title>
+<meta name="description" content="Cache-Aside 看起来只有 get / miss / set 三步，真正难的是删除顺序、并发窗口、热点 key 与雪崩时的兜底策略。">
+<meta name="theme-color" content="#05060a">
+<meta name="color-scheme" content="dark light">
+<script>
+  /* 首帧前定主题：localStorage 优先，其次跟随系统，避免闪白/闪黑 */
+  (function () {
+    try {
+      var t = localStorage.getItem("sc-theme");
+      if (t !== "light" && t !== "dark") {
+        t = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+</script>
+<link rel="preload" as="image" href="assets/img/avatar.jpg">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">跳到主内容</a>
+<noscript>
+  <style>
+    @media (max-width: 1099px) {
+      .nojs-nav { display: inline-flex; position: fixed; left: 14px;
+        bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 100;
+        align-items: center; height: 44px; padding: 0 18px; border-radius: 999px;
+        background: #10131c; color: #fff; font-size: 14px;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, .28); }
+      #site-sidebar { visibility: visible; }
+      #site-sidebar:target { transform: none; }
+      #site-sidebar:target .nojs-close { display: flex; }
+    }
+  </style>
+  <a class="nojs-nav" href="#site-sidebar">站点导航</a>
+</noscript>
+<div class="ambient" aria-hidden="true">
+  <span class="ambient__blob ambient__blob--a"></span>
+  <span class="ambient__blob ambient__blob--b"></span>
+  <span class="ambient__blob ambient__blob--c"></span>
+</div>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html" aria-label="SinleyCoooper 首页">
+      <img class="brand__avatar" src="assets/img/avatar.jpg" alt="" width="32" height="32" decoding="async">
+      <span class="brand__name">SinleyCoooper</span>
+      <span class="brand__sep" aria-hidden="true"></span>
+      <span class="brand__root">/Blog</span>
+    </a>
+    <nav class="header-nav" aria-label="主导航">
+        <a class="header-nav__link" href="index.html">首页</a>
+        <a class="header-nav__link" href="posts.html" aria-current="page">文章</a>
+        <a class="header-nav__link" href="about.html">关于</a>
+    </nav>
+    <div class="header-actions">
+      <button class="search-trigger glass-pill" type="button" data-search-open aria-label="搜索文章" aria-haspopup="dialog" aria-controls="site-search" aria-keyshortcuts="Control+K Meta+K" aria-expanded="false">
+        <svg class="search-trigger__icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path></svg>
+        <span class="search-trigger__label">搜索</span>
+        <kbd class="search-trigger__kbd">⌘K</kbd>
+      </button>
+      <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="切换深色 / 浅色主题" aria-pressed="false">
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.6v2.2M12 19.2v2.2M4.4 12H2.2M21.8 12h-2.2M6.3 6.3 4.7 4.7M19.3 19.3l-1.6-1.6M17.7 6.3l1.6-1.6M4.7 19.3l1.6-1.6"></path></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14.6A8.4 8.4 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11Z"></path></svg>
+      </button>
+      <button class="icon-btn hamburger" type="button" data-drawer-toggle aria-label="打开站点导航" aria-expanded="false" aria-controls="site-sidebar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="drawer-scrim" data-drawer-scrim hidden></div>
+
+  <div class="shell shell--toc">
+  <aside class="sidebar" id="site-sidebar" aria-label="站点导航">
+    <a class="nav-link nojs-close" href="#main"><span class="nav-link__text">收起导航</span></a>
+    <nav class="nav-group" aria-label="站点">
+      <div class="nav-group__title">站点</div>
+      <a class="nav-link" href="index.html"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">首页</span></a>
+      <a class="nav-link" href="posts.html" aria-current="page"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">全部文章</span><span class="count" aria-hidden="true">4</span></a>
+      <a class="nav-link" href="about.html"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">关于</span></a>
+      <a class="nav-link" href="about.html#resume"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">简历</span></a>
+    </nav>
+    <nav class="nav-group" aria-label="文章分类">
+      <div class="nav-group__title">分类</div>
+      <a class="nav-link" href="posts.html?category=algorithms"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">算法</span><span class="count" aria-hidden="true">1</span></a>
+      <a class="nav-link" href="posts.html?category=architecture"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">架构</span><span class="count" aria-hidden="true">1</span></a>
+      <a class="nav-link" href="posts.html?category=network"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">网络</span><span class="count" aria-hidden="true">1</span></a>
+      <span class="nav-link nav-link--disabled" aria-disabled="true"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">数据库</span><span class="count count--zero" aria-hidden="true">0</span></span>
+      <span class="nav-link nav-link--disabled" aria-disabled="true"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">系统设计</span><span class="count count--zero" aria-hidden="true">0</span></span>
+      <a class="nav-link" href="posts.html?category=tools"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">工具</span><span class="count" aria-hidden="true">1</span></a>
+    </nav>
+  </aside>
+    <main id="main" class="article" tabindex="-1">
+    <div class="progress" data-progress aria-hidden="true"></div>
+
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="index.html">首页</a>
+      <span class="breadcrumb__sep" aria-hidden="true">/</span>
+      <a href="posts.html">文章</a>
+      <span class="breadcrumb__sep" aria-hidden="true">/</span>
+      <span>架构</span>
+    </nav>
+
+    <header class="post-header">
+      <div class="post-header__kicker">
+        <span class="tag">架构</span>
+        <span class="tag">2026-10-26</span>
+        <span class="tag">10 分钟</span>
+      </div>
+      <h1 aria-current="page">缓存旁路：一致性、穿透与雪崩的工程取舍</h1>
+      <div class="author-row">
+        <img src="assets/img/avatar.jpg" alt="" width="30" height="30" decoding="async">
+        <strong>SinleyCoooper</strong>
+        <span>发布于 <time datetime="2026-10-26">2026-10-26</time></span>
+        <span class="dot" aria-hidden="true"></span>
+        <span>约 10 分钟阅读</span>
+      </div>
+    </header>
+
+    <div class="cover cover--architecture" aria-hidden="true">
+      <div class="cover__grid"></div>
+      <span class="cover__orb cover__orb--a"></span>
+      <span class="cover__orb cover__orb--b"></span>
+      <span class="cover__num">02</span>
+      <span class="cover__label">architecture · cache-aside</span>
+    </div>
+
+    <article class="prose">
+<p>Cache-Aside（旁路缓存）大概是后端最常被复制的一段代码：读时先查缓存，未命中回源并写回；写时先落库，再删缓存。它简单到几乎不需要设计，也正因为简单，出问题时往往没人说得清是哪里错了。</p>
+
+<h2 id="steps">三个动作，两个失败点</h2>
+<p>读路径是 <code>get → miss → 回源 → set</code>，写路径是 <code>写库 → 删缓存</code>。真正需要决策的只有两处：<strong>删除还是更新</strong>，以及<strong>删除失败怎么办</strong>。</p>
+<ul>
+<li>删除优于更新：更新缓存要处理并发写覆盖，还要为「缓存里的值该长什么样」维护第二套序列化逻辑。</li>
+<li>删除必须可重试：删失败只打日志，等于把脏数据留到 TTL 过期，热点 key 上就是十分钟的错数据。</li>
+</ul>
+
+<h2 id="order">先落库，还是先删缓存</h2>
+<p>先删缓存再写库，中间那段窗口里，读请求会把旧值重新加载进缓存，而且这次加载没有 TTL 兜底，脏数据可能停留很久。先写库再删缓存，窗口只剩「删除完成前」的极短时间，风险小得多。</p>
+
+<div class="code-block">
+  <div class="code-block__bar">
+    <span class="code-block__lang">go</span>
+    <button class="copy-btn" type="button" data-label="复制">复制</button>
+  </div>
+  <pre><code class="language-go">func (s *Store) UpdateUser(ctx context.Context, u User) error {
+    if err := s.db.UpdateUser(ctx, u); err != nil {
+        return err
+    }
+    // 落库成功后再删缓存；删失败进重试队列，不能只打日志
+    if err := s.cache.Del(ctx, userKey(u.ID)); err != nil {
+        s.retry.Push(DelJob{Key: userKey(u.ID), At: time.Now().Add(time.Second)})
+    }
+    return nil
+}</code></pre>
+</div>
+
+<p>仍然存在一个理论上的竞态：读请求在删除之前读到了旧值，删除之后才把旧值写回缓存。工程上的处理是「延迟双删」或者给缓存值带上版本号，前者简单粗暴，后者更贵但可验证。选哪个取决于这条数据的错误成本，而不是取决于哪个听起来更高级。</p>
+
+<blockquote>
+<p>一致性不是一个开关，而是一笔时间预算：你能容忍多久的旧值，就决定了要不要加锁、加版本号、加延迟双删。</p>
+</blockquote>
+
+<h2 id="failures">穿透、击穿、雪崩不是一件事</h2>
+<p>这三个词经常被混着说，但根因完全不同，对策也不能互换：</p>
+
+<div class="table-wrap">
+<table>
+<caption class="sr-only">穿透、击穿与雪崩的区别</caption>
+<thead>
+<tr><th scope="col">现象</th><th scope="col">根因</th><th scope="col">常用对策</th></tr>
+</thead>
+<tbody>
+<tr><td>穿透</td><td>查询根本不存在的数据，每次都打到库</td><td>空值缓存（短 TTL）、布隆过滤器、参数校验</td></tr>
+<tr><td>击穿</td><td>单个热点 key 过期，瞬间并发回源</td><td>单飞（singleflight）、逻辑过期 + 异步刷新</td></tr>
+<tr><td>雪崩</td><td>大量 key 同时失效，或缓存整体不可用</td><td>TTL 加随机抖动、多级缓存、限流与降级</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="failure-map">按根因选对策，别混着上</h3>
+<p>穿透用空值缓存就够，别上布隆过滤器自找维护成本；击穿的核心是「同一时刻只放一个请求回源」，用进程内的 singleflight 往往比分布式锁更划算；雪崩更接近容量问题，先限流保住数据库，再谈恢复。</p>
+
+<h2 id="hotkey">热点 key 与本地缓存</h2>
+<p>单个 key 的 QPS 高到 Redis 单分片吃力时，加机器没用——它始终落在同一个 slot。常见做法是在应用侧加一层本地缓存，把读放大留在进程内，同时接受「多实例之间短暂不一致」。这时 TTL 不再是性能参数，而是你承诺的一致性窗口，写进文档比写进代码更重要。</p>
+
+<h2 id="budget">把预算写下来</h2>
+<p>一个可用的缓存方案，至少要能回答四个问题：</p>
+<ol>
+<li>这条数据允许旧多久？（TTL 与延迟双删的依据）</li>
+<li>缓存挂了，读请求打到哪里？（降级路径）</li>
+<li>回源被打穿时，谁先被限流？（保护数据库的顺序）</li>
+<li>怎么发现脏数据？（对账任务或版本号校验）</li>
+</ol>
+<p>回答不出来，代码写得再漂亮也只是把风险藏进了注释里。</p>
+
+      <div class="post-tags" aria-label="文章标签"><span class="tag">#Redis</span><span class="tag">#缓存一致性</span><span class="tag">#降级</span></div>
+    </article>
+
+    <nav class="post-nav" aria-label="上一篇与下一篇">
+      <a class="post-nav__card glass--flat post-nav__card--prev" href="post-two-pointers.html"><span class="post-nav__dir">← 上一篇</span><span class="post-nav__title">双指针：从有序数组到滑动窗口</span></a>
+      <a class="post-nav__card glass--flat post-nav__card--next" href="post-http2.html"><span class="post-nav__dir">下一篇 →</span><span class="post-nav__title">HTTP/2 multiplexing 到底解决了什么</span></a>
+    </nav>
+
+    </main>
+    <div class="toc-col">
+      <nav class="toc" aria-label="本页目录">
+        <div class="toc__title">本页目录</div>
+        <ul class="toc__list">
+        <li><a class="toc__link" href="#steps">三个动作，两个失败点</a></li>
+        <li><a class="toc__link" href="#order">先落库，还是先删缓存</a></li>
+        <li><a class="toc__link" href="#failures">穿透、击穿、雪崩不是一件事</a></li>
+        <li><a class="toc__link toc__link--h3" href="#failure-map">按根因选对策，别混着上</a></li>
+        <li><a class="toc__link" href="#hotkey">热点 key 与本地缓存</a></li>
+        <li><a class="toc__link" href="#budget">把预算写下来</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+<footer class="site-footer">
+  <div class="footer-card glass">
+    <div class="footer-card__top">
+      <div class="footer-card__sig">
+        <img class="footer-card__avatar" src="assets/img/avatar.jpg" alt="" width="28" height="28" decoding="async">
+        <span>SinleyCoooper</span>
+      </div>
+      <nav class="footer-card__links" aria-label="页脚导航">
+        <a href="posts.html">全部文章</a>
+        <a href="about.html">关于</a>
+        <a href="about.html#resume">简历</a>
+        <a href="#top">回到顶部</a>
+      </nav>
+    </div>
+    <div class="footer-card__meta">
+      <span>© 2026 SinleyCoooper</span>
+      <span>后端 / 算法 / 系统设计</span>
+      <span>纯静态 · 零外部请求</span>
+    </div>
+  </div>
+</footer>
+<div class="search-modal" id="site-search" data-search-modal hidden role="dialog" aria-modal="true" aria-label="搜索文章">
+  <div class="search-panel glass--strong">
+    <div class="search-field">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path></svg>
+      <label class="sr-only" for="search-q">搜索文章</label>
+      <input id="search-q" type="search" placeholder="搜索标题、摘要或标签…" data-search-input autocomplete="off" spellcheck="false">
+      <kbd class="search-esc">Esc</kbd>
+      <button class="search-close" type="button" data-search-close aria-label="关闭搜索">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </button>
+    </div>
+    <div class="search-body" data-search-results></div>
+    <div class="search-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd>选择</span>
+      <span><kbd>Enter</kbd>打开</span>
+      <span><kbd>Esc</kbd>关闭</span>
+      <span><kbd>⌘K</kbd>或<kbd>/</kbd>随时唤出</span>
+    </div>
+  </div>
+</div>
+<script src="assets/js/posts.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

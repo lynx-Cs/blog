@@ -1,0 +1,180 @@
+# SinleyCoooper · Blog
+
+一个纯静态的个人博客：固定玻璃顶栏 + 左侧导航 + 右侧文章目录 + 居中正文，也就是 MkDocs Material
+那套信息架构；视觉换成 iOS 26 的液态玻璃。**零构建、零运行时外部请求**，直接用 `file://` 打开或
+挂到任意静态服务器都行。
+
+## 预览
+
+```bash
+cd /sdcard/work1/blog
+python3 -m http.server 8099
+# 打开 http://127.0.0.1:8099/index.html
+```
+
+不带服务器也可以：双击 `index.html`。两点差异要知道：
+
+- `file://` 下 `history.replaceState` 会被浏览器拒绝（筛选状态就不写进地址栏了），功能本身照常；
+- 直接改地址栏加 `?category=network` 这种深链需要 http 环境才最稳。
+
+主题首访跟随系统，之后记住选择；`⌘K` / `Ctrl+K` / `/` 打开搜索，`↑↓` 选择、`Enter` 打开、`Esc` 关闭。
+
+## 目录结构
+
+```
+blog/
+├── index.html                 首页：打字机 + 名片 + 三张卡 + 最近更新
+├── posts.html                 文章列表：搜索 + 分类 chips + 空态（支持 ?category= ?q=）
+├── post-two-pointers.html     双指针：从有序数组到滑动窗口
+├── post-cache-aside.html      缓存旁路：一致性、穿透与雪崩的工程取舍
+├── post-http2.html            HTTP/2 multiplexing 到底解决了什么
+├── post-ios-glass.html        把 Liquid Glass 做进网页：折射、模糊与性能预算
+├── about.html                 关于：技能矩阵 / 时间线 2021→2026 / #resume 简历 / 联系方式
+├── README.md
+└── assets/
+    ├── css/style.css          单文件设计系统（7 个 @layer）
+    ├── js/app.js              全部交互（主题、顶栏、搜索、抽屉、筛选、TOC、复制、进度条）
+    ├── js/posts.js            文章索引 window.BLOG_POSTS（搜索用，4 条）
+    └── img/avatar.jpg         头像（与 .recon/avatar.jpg 字节一致）
+```
+
+六页的顶栏、侧栏、页脚、搜索浮层都是**写死在每页 HTML 里的全量 chrome**，不靠 JS 注入——所以禁用
+JS 仍然是完整站点，并且 `file://` 打开不会出现闪烁补位。
+
+## 设计 token（`assets/css/style.css` 的 `@layer base`）
+
+| 类别 | 值 |
+| --- | --- |
+| 深色底 / 文字 | `--bg #05060a`、`--text #e9ecf5`、`--muted #98a0b3` |
+| 浅色底 / 文字 | `[data-theme="light"]` `--bg #eef1f8`、`--text #10131c` |
+| 主色 | `--accent #7c5cff`、`--accent-2 #4aa8ff`、`--accent-3 #34e0d0` |
+| 玻璃配方 | 深色 `13% → 5%`、浅色 `rgba(255,255,255,.50) → .28`，`backdrop-filter blur(20/28/14px) saturate(170%)`，1px 边框（深 `.17` / 浅 `.92`）+ `mask-composite` 渐变描边，双层内阴影 + 外投影；浅色投影用 `0 20px 40px rgba(31,45,80,.12)` |
+| 圆角 | `--r-lg 28` / `--r-md 22` / `--r-sm 14` / `--r-xs 10` / `--pill 999` |
+| 间距 | 8pt 栅格：`--sp1..--sp7` = 8/12/16/24/32/48/64 |
+| 版式 | `--fs-body 19px`、`--lh-body 1.78`、`--font-sans` 系统栈、`--font-mono` 系统等宽栈（不引外部字体） |
+| 楼层 | `--header-h 64px`、`--sidebar-w 250px`、`--toc-w 200px`、`--shell-max 1400px` |
+| 动效 | `--ease cubic-bezier(.22,.61,.36,1)`、`--ease-out cubic-bezier(.16,1,.3,1)` |
+
+### 三层玻璃怎么用
+
+| 类 | 用途 | 带 `backdrop-filter` |
+| --- | --- | --- |
+| `.glass--strong` | 名片、关于页 hero、搜索面板 | 是（blur 28px） |
+| `.glass` | 页脚卡（桌面侧栏面板也走这套配方） | 是（blur 20px） |
+| `.glass-pill` | 顶栏搜索胶囊等小件 | 是（blur 14px） |
+| `.glass--flat` | **列表行、网格卡、上下篇卡** | **否**（只用渐变 + 描边 + 阴影） |
+
+顶栏只有**一层** `backdrop-filter`：`.site-header::before` 常驻 `blur(18px)`，滚动时换的是渐变与
+描边颜色（`--header-a/-b` → `--header-a-s/-b-s`），不再叠第二层 `::after`。
+
+## 性能取舍
+
+1. **同屏 `backdrop-filter` 实测 ≤5 块**（按文档计，`.glass*` + 顶栏 1 层）：首页 4（顶栏/搜索
+   胶囊/名片/页脚）、文章页 3、搜索打开 5、抽屉打开 4。侧栏面板不带 `.glass*` 类，是独立的
+   一层 blur，桌面常驻或抽屉展开时再加 1（最多 6）。列表行、网格卡、上下篇卡一律走
+   `.glass--flat`，不加 blur——十几行每行都模糊会直接把帧率打到 30 以下；搜索浮层与抽屉遮罩
+   用实色（`--scrim` / `rgba(3,4,9,.45)`），不再给整屏加 blur。
+2. **只动 `transform` / `opacity`**：顶栏滚动隐藏、卡片 hover（`translateY(-2px)` + 一条
+   `translate3d` 扫光层）、光球漂移、TOC 高亮全是 transform。`will-change` 默认 `auto`，只有
+   抽屉展开期间（`.sidebar.is-open`）才挂 `transform`；环境光球不常驻 `will-change`，页面不可见时
+   `animation-play-state: paused`（`html[data-page-hidden]`，由 `visibilitychange` 切）。
+3. **滚动监听全部 passive + 单 rAF 合流**：阅读进度条只写 `transform: scaleX()`，一帧最多算一次。
+4. **指针高光只在 `:hover` 的设备上生效，200ms 无移动自动停**：`getBoundingClientRect()` 只在
+   「换元素 / 滚动 / 尺寸变化」后惰性算一次并缓存，`pointermove` 里只排队、rAF 内每帧写一次
+   `--mx/--my`；`pointerleave`、`window.blur`、空闲 200ms 都会停掉 rAF。
+5. **长列表 `content-visibility: auto` + `contain-intrinsic-size`**：只加在 `.post-row`、
+   `.recent__row`、`.card` 上（`.timeline__item` 没加，它在关于页首屏内，加了反而会让滚动条跳动）。
+6. **折射滤镜只给 hero**：`feTurbulence + feDisplacementMap` 用在一个绝对定位、`pointer-events: none`
+   的装饰层上；滚动内容不用，避免每帧重算滤镜。
+7. **无外部依赖**：没有字体 CDN、没有第三方脚本、没有图片外链。`grep` 全文唯一出现的 `http://`
+   是内联 SVG 噪点里的 `xmlns` 命名空间（不是请求）。
+8. **降级**：`@supports not (backdrop-filter…)` 换成实色玻璃（Firefox 可用）；`prefers-reduced-motion`
+   关掉漂移、打字机逐字、位移与 View Transitions；`@view-transition { navigation: auto }` 只被支持
+   的浏览器采用，其余静默忽略。
+
+## 可访问性
+
+- 每页都有 `header / nav / aside / main#main / footer` 语义，页首「跳到主内容」链接。
+- 当前导航项同时用视觉胶囊 + `aria-current="page"`；文章页的 `aria-current="page"` 挂在 `<h1>`
+  上（面包屑里只表示层级）；TOC 活动项用 `aria-current="location"`，滚回页首时清空。chips 用
+  `aria-pressed`；筛选计数 `aria-live="off"`，只有空态带 `role="status" aria-live="polite"`
+  并给一个「查看全部文章」出口。
+- 搜索浮层 `role="dialog" aria-modal="true"`，Tab 在输入框 / 关闭按钮 / 结果之间循环，`Esc` 关闭；
+  关闭是「先 `hidden` 再还焦点」，200ms 内重开会先 `clearTimeout` 并取消未执行的开场帧。
+- 抽屉（≤1099px）打开时锁 body 滚动（iOS 用 `position: fixed` + 记录偏移）、`main` 与页脚 `inert`、
+  Tab 在抽屉内首尾循环、关闭还焦点给汉堡按钮；无 JS 时用 `<noscript>` 里的 `#site-sidebar:target`
+  兜底入口。
+- `:focus-visible` 有明确焦点环；正文与 `--muted` 的对比度都在 4.5:1 以上；粗指针设备（`pointer: coarse`）
+  把小控件抬到 ≥44px。
+- 头像 `width/height` + `decoding="async"`，无布局抖动。
+- 首帧内联脚本设置 `data-theme`（localStorage 优先，其次 `prefers-color-scheme`），不会闪白/闪黑。
+
+## 想改内容，从这里下手
+
+1. **加/改文章**：新增一个 `post-xxx.html`（复制最接近的那篇，改标题、面包屑、`<h1>`、`.cover--*`、
+   正文与 TOC 列表），同步改 `assets/js/posts.js` 里 `window.BLOG_POSTS` 的那一条（`slug / url /
+   title / excerpt / category / categoryLabel / date / minutes / tags`）——搜索、`posts.html` 的
+   `data-*` 属性、侧栏角标都依赖它的字段拼写。
+2. **列表页条目**：`posts.html` 里每个 `<a class="post-row">` 的 `data-cat`、`data-cat-label`、
+   `data-title`、`data-excerpt`、`data-tags` 必须和 `posts.js` 一致，否则分类/关键词筛选会漏。
+3. **分类**：当前 6 类（算法 / 架构 / 网络 / 数据库 / 系统设计 / 工具），数量角标写在侧栏 `<span class="count">`
+   与列表页 chips 的 `.chip__count`；新增分类要同时改这两处。
+4. **个人信息**：姓名、bio、chips、时间线、简历卡、联系方式占位（`github.com/[your-handle]`、
+   `hello@[your-domain]`）分别在 `index.html`、`about.html`。
+5. **头像**：替换 `assets/img/avatar.jpg`（保持正方形，96/120/32/28 四个尺寸靠 CSS 缩放）。
+6. **配色**：只改 `@layer base` 里的 CSS 变量，别在各组件里写死颜色。
+
+## 与规格的两处显式取舍
+
+- **分类 chips 比规格多一个「网络」**：`posts.js` 第 3 篇是 `network / 网络`，若列表页不给这个 chip，
+  该文在筛选里就无处归属。为保证「索引 ↔ 筛选 ↔ 侧栏」三者一致，加了第 7 个 chip（全部/算法/架构/
+  网络/数据库/系统设计/工具）。
+- **打字机改成单行循环**：三条短语逐字打出 → 停 1.6s → 退格 → 下一条，光标跟随；容器用
+  `.hero__type{min-height}` 预留固定高度，首屏不抖；移动端字号降到 `clamp(21px,5.6vw,27px)`，
+  `prefers-reduced-motion` 下直接显示第一条、隐藏光标。
+- **移动端顶栏搜索按钮是 44×44 图标**：≤1099px 去掉 `.glass-pill` 的白底、左右留白与 `kbd`，
+  只留图标（`border-radius: 50%`），280–430px 下顶栏三件套不换行、不溢出。
+- **封面不再是空渐变**：`.cover` 高 `clamp(200px,17vw,240px)`（移动 150px），内含网格纹理、
+  大号半透明序号（`01`–`04`）、mono 分类·slug、右侧两团模糊光斑，全部纯 CSS，不新增图片请求。
+
+另外修了继承样式的两个小坑（都是最小修正，没有重写）：`style.css` 里 `@layer pages` 结尾多了一个
+`}`（会让后面的 `@layer utils` 错位），以及 `.post-row{display:grid}` / `.empty{display:grid}` 会压过
+UA 的 `[hidden]{display:none}`，导致「隐藏行/空态」失效——补了一条 `[hidden]{display:none !important}`。
+
+## 自检记录（本机实测）
+
+```
+python3 -m http.server 8099
+  200  index/posts/about + 4 篇文章 + style.css/app.js/posts.js/avatar.jpg   全部 200
+node  /tmp/bloggen/check.js    7 页标签闭合、DOCTYPE、无重复 id、无外部 URL           通过
+node  /tmp/bloggen/smoke.js    jsdom 真跑本地 JS：主题切换/⌘K/Esc/抽屉/筛选/空态/
+                               复制/TOC 高亮/进度条/打字机/头像属性 = 64 项断言      通过，0 运行时错误
+node  /tmp/bloggen/deeplink.js ?category=algorithms → 1 篇；?category=network&q=http → 1 篇；
+                               ?q=缓存 → 1 篇（chip 与计数同步）                      通过
+sha256  assets/img/avatar.jpg == .recon/avatar.jpg    536273b3…9ed2e                  一致
+CSS 大括号配对 0 偏差；HTML 外部 http(s) 引用 0 处（仅 SVG xmlns 命名空间）
+```
+
+### 修复轮（Playwright 实测，1440×900 + 390×844）
+
+```
+node shot.js / dark.js       浅色 11 张 + 深色 6 张，console error = 0
+Playwright 复测（390×844，按文档计）
+                             四态 backdrop-filter 计数：首页 4 / 文章页 3 / 搜索打开 5 /
+                             抽屉打开 4（均含顶栏 1 层；侧栏面板独立 1 层，抽屉态连它为 5）
+                             390px 搜索触发器 44×44、border-radius 50%、无底色无 kbd
+                             抽屉：body position=fixed、main[inert]、焦点留在抽屉内、关闭后复位
+                             搜索竞态：Esc 后 100ms 重开 → hidden=false / is-open / aria-expanded=true
+                             Esc→80ms→⌘K→600ms：opacity=1、scrim backdrop-filter=none
+5 次快速连按 ⌘K           → 终态 hidden=true、class 无 is-open、opacity=0（无残留状态）
+```
+
+- 视图过渡只保留 CSS `@view-transition { navigation: auto }`，JS 里的 `startViewTransition` 拦截已删除，
+  `pageshow(persisted)` 的复位逻辑保留。
+- 玻璃计数的口径：顶栏 `::before` 算 1 块；伪元素之外的 `.glass*` 元素按文档各计 1 层（含
+  `.glass-pill`）；侧栏面板不带 `.glass*` 类，单独 +1，不计入四态主数字。
+- 没有 git 仓库（`fatal: not a git repository`），所以这一轮没有提交记录，改动直接落在工作目录。
+- 表格：4 篇文章页的 `<table>` 都外包了 `.table-wrap{overflow-x:auto}` 并补了 `sr-only` 的
+  `<caption>`；移动端 `table` 仍是 `display: table`（语义不丢），只让 `th` 不换行。
+- 搜索浮层多了一个可见的关闭按钮（`[data-search-close]`，32×32，图标按钮），Esc 提示只留桌面；
+  触发器带 `aria-keyshortcuts="Control+K Meta+K"` 与 `aria-expanded`，开合状态由 JS 同步。

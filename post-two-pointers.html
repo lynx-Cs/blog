@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双指针：从有序数组到滑动窗口 · SinleyCoooper</title>
+<meta name="description" content="同一个不变量，三种写法：对撞指针把两数之和从 O(n²) 压到 O(n)，快慢指针在环上追及，滑动窗口把「连续子段」的暴力枚举摊平成线性。">
+<meta name="theme-color" content="#05060a">
+<meta name="color-scheme" content="dark light">
+<script>
+  /* 首帧前定主题：localStorage 优先，其次跟随系统，避免闪白/闪黑 */
+  (function () {
+    try {
+      var t = localStorage.getItem("sc-theme");
+      if (t !== "light" && t !== "dark") {
+        t = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      }
+      document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+</script>
+<link rel="preload" as="image" href="assets/img/avatar.jpg">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body id="top">
+<a class="skip-link" href="#main">跳到主内容</a>
+<noscript>
+  <style>
+    @media (max-width: 1099px) {
+      .nojs-nav { display: inline-flex; position: fixed; left: 14px;
+        bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 100;
+        align-items: center; height: 44px; padding: 0 18px; border-radius: 999px;
+        background: #10131c; color: #fff; font-size: 14px;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, .28); }
+      #site-sidebar { visibility: visible; }
+      #site-sidebar:target { transform: none; }
+      #site-sidebar:target .nojs-close { display: flex; }
+    }
+  </style>
+  <a class="nojs-nav" href="#site-sidebar">站点导航</a>
+</noscript>
+<div class="ambient" aria-hidden="true">
+  <span class="ambient__blob ambient__blob--a"></span>
+  <span class="ambient__blob ambient__blob--b"></span>
+  <span class="ambient__blob ambient__blob--c"></span>
+</div>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html" aria-label="SinleyCoooper 首页">
+      <img class="brand__avatar" src="assets/img/avatar.jpg" alt="" width="32" height="32" decoding="async">
+      <span class="brand__name">SinleyCoooper</span>
+      <span class="brand__sep" aria-hidden="true"></span>
+      <span class="brand__root">/Blog</span>
+    </a>
+    <nav class="header-nav" aria-label="主导航">
+        <a class="header-nav__link" href="index.html">首页</a>
+        <a class="header-nav__link" href="posts.html" aria-current="page">文章</a>
+        <a class="header-nav__link" href="about.html">关于</a>
+    </nav>
+    <div class="header-actions">
+      <button class="search-trigger glass-pill" type="button" data-search-open aria-label="搜索文章" aria-haspopup="dialog" aria-controls="site-search" aria-keyshortcuts="Control+K Meta+K" aria-expanded="false">
+        <svg class="search-trigger__icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path></svg>
+        <span class="search-trigger__label">搜索</span>
+        <kbd class="search-trigger__kbd">⌘K</kbd>
+      </button>
+      <button class="icon-btn theme-toggle" type="button" data-theme-toggle aria-label="切换深色 / 浅色主题" aria-pressed="false">
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.6v2.2M12 19.2v2.2M4.4 12H2.2M21.8 12h-2.2M6.3 6.3 4.7 4.7M19.3 19.3l-1.6-1.6M17.7 6.3l1.6-1.6M4.7 19.3l1.6-1.6"></path></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14.6A8.4 8.4 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11Z"></path></svg>
+      </button>
+      <button class="icon-btn hamburger" type="button" data-drawer-toggle aria-label="打开站点导航" aria-expanded="false" aria-controls="site-sidebar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="drawer-scrim" data-drawer-scrim hidden></div>
+
+  <div class="shell shell--toc">
+  <aside class="sidebar" id="site-sidebar" aria-label="站点导航">
+    <a class="nav-link nojs-close" href="#main"><span class="nav-link__text">收起导航</span></a>
+    <nav class="nav-group" aria-label="站点">
+      <div class="nav-group__title">站点</div>
+      <a class="nav-link" href="index.html"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">首页</span></a>
+      <a class="nav-link" href="posts.html" aria-current="page"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">全部文章</span><span class="count" aria-hidden="true">4</span></a>
+      <a class="nav-link" href="about.html"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">关于</span></a>
+      <a class="nav-link" href="about.html#resume"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">简历</span></a>
+    </nav>
+    <nav class="nav-group" aria-label="文章分类">
+      <div class="nav-group__title">分类</div>
+      <a class="nav-link" href="posts.html?category=algorithms"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">算法</span><span class="count" aria-hidden="true">1</span></a>
+      <a class="nav-link" href="posts.html?category=architecture"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">架构</span><span class="count" aria-hidden="true">1</span></a>
+      <a class="nav-link" href="posts.html?category=network"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">网络</span><span class="count" aria-hidden="true">1</span></a>
+      <span class="nav-link nav-link--disabled" aria-disabled="true"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">数据库</span><span class="count count--zero" aria-hidden="true">0</span></span>
+      <span class="nav-link nav-link--disabled" aria-disabled="true"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">系统设计</span><span class="count count--zero" aria-hidden="true">0</span></span>
+      <a class="nav-link" href="posts.html?category=tools"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">工具</span><span class="count" aria-hidden="true">1</span></a>
+    </nav>
+  </aside>
+    <main id="main" class="article" tabindex="-1">
+    <div class="progress" data-progress aria-hidden="true"></div>
+
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="index.html">首页</a>
+      <span class="breadcrumb__sep" aria-hidden="true">/</span>
+      <a href="posts.html">文章</a>
+      <span class="breadcrumb__sep" aria-hidden="true">/</span>
+      <span>算法</span>
+    </nav>
+
+    <header class="post-header">
+      <div class="post-header__kicker">
+        <span class="tag">算法</span>
+        <span class="tag">2026-11-12</span>
+        <span class="tag">8 分钟</span>
+      </div>
+      <h1 aria-current="page">双指针：从有序数组到滑动窗口</h1>
+      <div class="author-row">
+        <img src="assets/img/avatar.jpg" alt="" width="30" height="30" decoding="async">
+        <strong>SinleyCoooper</strong>
+        <span>发布于 <time datetime="2026-11-12">2026-11-12</time></span>
+        <span class="dot" aria-hidden="true"></span>
+        <span>约 8 分钟阅读</span>
+      </div>
+    </header>
+
+    <div class="cover cover--algorithms" aria-hidden="true">
+      <div class="cover__grid"></div>
+      <span class="cover__orb cover__orb--a"></span>
+      <span class="cover__orb cover__orb--b"></span>
+      <span class="cover__num">01</span>
+      <span class="cover__label">algorithms · two-pointers</span>
+    </div>
+
+    <article class="prose">
+<p>第一次见到双指针是在两数之和的题解里。当时我把它当成模板背下来：一个 <code>while (left &lt; right)</code>，指针往里收，收完就出答案。后来题做多了才发现，「双指针」这个名字下面其实是三种不同的结构——对撞、快慢、滑动窗口。它们只共用一个前提：<strong>指针只会朝一个方向走</strong>，所以每个元素最多被访问常数次。</p>
+
+<blockquote>
+<p>双指针不是技巧，是把「单调性」翻译成「每个元素只被访问常数次」。一旦这个性质不成立，模板就会退化成暴力枚举。</p>
+</blockquote>
+
+<h2 id="three-shapes">三种结构，一张表</h2>
+<p>把名字拆开看，区别只在两件事：指针怎么动，以及靠什么保证不漏解。整理成一张表更清楚：</p>
+
+<div class="table-wrap">
+<table>
+<caption class="sr-only">三种双指针结构的对比</caption>
+<thead>
+<tr><th scope="col">变体</th><th scope="col">指针怎么动</th><th scope="col">前提</th><th scope="col">时间</th></tr>
+</thead>
+<tbody>
+<tr><td>对撞指针</td><td>一左一右，向中间收</td><td>区间有序，或两端信息足够排除一侧</td><td>O(n)</td></tr>
+<tr><td>快慢指针</td><td>同向，步长不同（1 与 2）</td><td>结构可迭代，状态有限</td><td>O(n)</td></tr>
+<tr><td>滑动窗口</td><td>右端扩张，左端按需收缩</td><td>窗口合法性随端点单调</td><td>O(n)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="opposite">对撞指针：用单调性排除</h2>
+<p>有序数组里的两数之和是最干净的例子。暴力是 <code>O(n²)</code>，而双指针只需要 <code>O(n)</code>，代价是必须有序——排序那一步已经把「谁比谁大」这个信息买下来了。</p>
+
+<div class="code-block">
+  <div class="code-block__bar">
+    <span class="code-block__lang">python</span>
+    <button class="copy-btn" type="button" data-label="复制">复制</button>
+  </div>
+  <pre><code class="language-python">def two_sum_sorted(nums, target):
+    lo, hi = 0, len(nums) - 1
+    while lo &lt; hi:
+        s = nums[lo] + nums[hi]
+        if s == target:
+            return (lo, hi)
+        if s &lt; target:
+            lo += 1        # 和太小：只能让最小的一端变大
+        else:
+            hi -= 1        # 和太大：只能让最大的一端变小
+    return None</code></pre>
+</div>
+
+<h3 id="opposite-invariant">不变量：被排除的候选集不会再回来</h3>
+<p>为什么不会漏解？当 <code>nums[lo] + nums[hi] &lt; target</code> 时，任何以 <code>lo</code> 为左端、右端不超过 <code>hi</code> 的组合都只会更小，于是整批候选被一次性排除。每一步都排除一批，指针才不会回头。</p>
+
+<h2 id="fast-slow">快慢指针：步差就是追及速度</h2>
+<p>快慢指针常被当成「找中点」的小技巧，但它真正好用的是判环：快指针每轮多走一步，两者距离每轮缩短 1，进入环后必然相遇，不需要额外的 visited 集合。空间从 <code>O(n)</code> 降到 <code>O(1)</code>，代价只是多走几圈。</p>
+<ul>
+<li>判环与找环入口：相遇后把慢指针放回头部，同速前进，再次相遇处即入口。</li>
+<li>找中点：快指针到尾时慢指针在中点，链表归并排序里反复用到。</li>
+<li>找重复数：把数组值当下标，问题立刻变成「链表判环」。</li>
+</ul>
+
+<h2 id="window">滑动窗口：把「连续」变成「前缀」</h2>
+<p>窗口题的关键不是模板，而是回答两个问题：右端扩张之后，窗口还合法吗？左端在什么条件下必须收缩？把这两个条件写死，代码几乎是机械的。</p>
+
+<div class="code-block">
+  <div class="code-block__bar">
+    <span class="code-block__lang">go</span>
+    <button class="copy-btn" type="button" data-label="复制">复制</button>
+  </div>
+  <pre><code class="language-go">func lengthOfLongestSubstring(s string) int {
+    last := make(map[byte]int, len(s))
+    best, left := 0, 0
+    for right := 0; right &lt; len(s); right++ {
+        if i, ok := last[s[right]]; ok &amp;&amp; i &gt;= left {
+            left = i + 1 // 窗口内出现重复，左端跳到重复字符之后
+        }
+        last[s[right]] = right
+        if right-left+1 &gt; best {
+            best = right - left + 1
+        }
+    }
+    return best
+}</code></pre>
+</div>
+
+<p>注意 <code>left</code> 只增不减，所以内层虽然有 <code>if</code>，总执行次数仍然不超过 <code>n</code>，整体是线性的。窗口题写错，八成是把「左端可能回退」偷偷写了进去。</p>
+
+<h2 id="limits">什么时候不该用</h2>
+<p>三种结构都依赖单调性，一旦这个前提不成立，就不该硬套：</p>
+<ul>
+<li><strong>要返回原下标</strong>：数组无序又不能排序时，用哈希表，别为了双指针破坏下标。</li>
+<li><strong>窗口性质不单调</strong>：含负数的最长子数组、和恰好为 k 的计数，前缀和加单调队列更稳。</li>
+<li><strong>要枚举所有解</strong>：双指针通常只给出一组或计数，全量枚举还是得回到搜索。</li>
+</ul>
+<p>写算法题最省时间的做法，是先判断「这题有没有单调性」，再看用哪种指针。顺序反了，就会变成背模板、套不上的循环。</p>
+
+      <div class="post-tags" aria-label="文章标签"><span class="tag">#双指针</span><span class="tag">#滑动窗口</span><span class="tag">#复杂度分析</span></div>
+    </article>
+
+    <nav class="post-nav" aria-label="上一篇与下一篇">
+      <div class="post-nav__card glass--flat post-nav__card--prev is-empty"><span class="post-nav__dir">← 上一篇</span><span class="post-nav__title">已经是第一篇了</span></div>
+      <a class="post-nav__card glass--flat post-nav__card--next" href="post-cache-aside.html"><span class="post-nav__dir">下一篇 →</span><span class="post-nav__title">缓存旁路：一致性、穿透与雪崩的工程取舍</span></a>
+    </nav>
+
+    </main>
+    <div class="toc-col">
+      <nav class="toc" aria-label="本页目录">
+        <div class="toc__title">本页目录</div>
+        <ul class="toc__list">
+        <li><a class="toc__link" href="#three-shapes">三种结构，一张表</a></li>
+        <li><a class="toc__link" href="#opposite">对撞指针：用单调性排除</a></li>
+        <li><a class="toc__link toc__link--h3" href="#opposite-invariant">不变量：被排除的候选集不会再回来</a></li>
+        <li><a class="toc__link" href="#fast-slow">快慢指针：步差就是追及速度</a></li>
+        <li><a class="toc__link" href="#window">滑动窗口：把「连续」变成「前缀」</a></li>
+        <li><a class="toc__link" href="#limits">什么时候不该用</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+<footer class="site-footer">
+  <div class="footer-card glass">
+    <div class="footer-card__top">
+      <div class="footer-card__sig">
+        <img class="footer-card__avatar" src="assets/img/avatar.jpg" alt="" width="28" height="28" decoding="async">
+        <span>SinleyCoooper</span>
+      </div>
+      <nav class="footer-card__links" aria-label="页脚导航">
+        <a href="posts.html">全部文章</a>
+        <a href="about.html">关于</a>
+        <a href="about.html#resume">简历</a>
+        <a href="#top">回到顶部</a>
+      </nav>
+    </div>
+    <div class="footer-card__meta">
+      <span>© 2026 SinleyCoooper</span>
+      <span>后端 / 算法 / 系统设计</span>
+      <span>纯静态 · 零外部请求</span>
+    </div>
+  </div>
+</footer>
+<div class="search-modal" id="site-search" data-search-modal hidden role="dialog" aria-modal="true" aria-label="搜索文章">
+  <div class="search-panel glass--strong">
+    <div class="search-field">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path></svg>
+      <label class="sr-only" for="search-q">搜索文章</label>
+      <input id="search-q" type="search" placeholder="搜索标题、摘要或标签…" data-search-input autocomplete="off" spellcheck="false">
+      <kbd class="search-esc">Esc</kbd>
+      <button class="search-close" type="button" data-search-close aria-label="关闭搜索">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </button>
+    </div>
+    <div class="search-body" data-search-results></div>
+    <div class="search-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd>选择</span>
+      <span><kbd>Enter</kbd>打开</span>
+      <span><kbd>Esc</kbd>关闭</span>
+      <span><kbd>⌘K</kbd>或<kbd>/</kbd>随时唤出</span>
+    </div>
+  </div>
+</div>
+<script src="assets/js/posts.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

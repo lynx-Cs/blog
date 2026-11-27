@@ -973,6 +973,71 @@
     color: var(--text);
     background: rgba(255, 255, 255, 0.06);
   }
+  /* 页脚图标行：5 个 32px 本地图标，44px 触控目标，muted → accent */
+  .footer-card__social {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    padding-top: var(--sp2);
+    border-top: 1px solid var(--line);
+  }
+  .footer-card__social a,
+  .footer-card__social button {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.22s var(--ease), background-color 0.22s var(--ease),
+      transform 0.22s var(--ease-out);
+  }
+  .footer-card__social .ic {
+    width: 32px;
+    height: 32px;
+  }
+  .footer-card__social a:hover,
+  .footer-card__social a:focus-visible,
+  .footer-card__social button:hover,
+  .footer-card__social button:focus-visible {
+    color: var(--accent-2);
+    background-color: color-mix(in oklab, var(--accent) 12%, transparent);
+    transform: translateY(-2px);
+  }
+
+  /* 轻量 toast：实色底、无模糊层，1.6s 自消 */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    z-index: 240;
+    display: inline-flex;
+    align-items: center;
+    max-width: min(92vw, 440px);
+    padding: 10px 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--pill);
+    background-color: color-mix(in oklab, var(--bg-2) 94%, #ffffff 6%);
+    color: var(--text);
+    font-size: 13.5px;
+    line-height: 1.45;
+    box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.7);
+    opacity: 0;
+    transform: translate3d(-50%, 10px, 0);
+    pointer-events: none;
+    -webkit-user-select: text;
+    user-select: text;
+    transition: opacity 0.22s var(--ease), transform 0.22s var(--ease-out);
+  }
+  .toast.is-in {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
+  }
 
   /* 阅读进度条 */
   .progress {
@@ -1269,6 +1334,61 @@
     gap: var(--sp2);
     flex-wrap: wrap;
     justify-content: center;
+  }
+  /* 首页名片下方的联系方式胶囊：高度写死 44px，先占位再渲染，零 CLS */
+  .contact-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: center;
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
+    margin: var(--sp1) 0 0;
+    padding: 2px;
+    list-style: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .contact-pills::-webkit-scrollbar {
+    display: none;
+  }
+  .contact-pills > li {
+    display: flex;
+    flex: none;
+  }
+  .contact-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: var(--pill);
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.24s var(--ease), transform 0.24s var(--ease-out);
+  }
+  .contact-pill .ic {
+    width: 20px;
+    height: 20px;
+    color: var(--accent-2);
+    transition: color 0.24s var(--ease);
+  }
+  .contact-pill:hover,
+  .contact-pill:focus-visible {
+    color: var(--text);
+    transform: translateY(-2px);
+  }
+  .contact-pill:hover .ic,
+  .contact-pill:focus-visible .ic {
+    color: var(--accent-3);
   }
 
   /* 三张卡 */
@@ -2198,38 +2318,128 @@
     padding-left: 1.15em;
     list-style: disc;
   }
+  /* 联系方式：移动单列 → 640 两列 → 980 起三列（5 张卡最后一行自然 2 列） */
   .contact-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--sp2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 640px) {
+    .contact-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 980px) {
+    .contact-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
   .contact-card {
-    display: flex;
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 12px;
-    padding: var(--sp3) var(--sp4);
+    gap: var(--sp2);
+    padding: 14px var(--sp3);
     border-radius: var(--r-md);
-    min-height: 64px;
+    min-height: 76px;
+    transition: transform 0.28s var(--ease-out), box-shadow 0.28s var(--ease-out);
   }
-  .contact-card svg {
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: var(--muted);
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    flex: none;
+  .contact-card:hover,
+  .contact-card:focus-within {
+    transform: translateY(-2px);
+    box-shadow: var(--card-lift-shadow);
   }
-  .contact-card b {
-    display: block;
-    font-size: 13.5px;
-    font-weight: 500;
+  /* hover 扫光：与 .card__sheen 同一套只动 transform 的做法 */
+  .contact-card__sheen {
+    position: absolute;
+    top: -30%;
+    bottom: -30%;
+    left: -60%;
+    width: 55%;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    background-image: linear-gradient(
+      100deg,
+      transparent 30%,
+      var(--sheen) 50%,
+      transparent 70%
+    );
+    transform: translate3d(0, 0, 0) skewX(-14deg);
+    transition: transform 0.55s var(--ease-out), opacity 0.3s var(--ease);
   }
-  .contact-card small {
-    font-size: 12px;
-    color: var(--muted);
+  .contact-card:hover .contact-card__sheen,
+  .contact-card:focus-within .contact-card__sheen {
+    transform: translate3d(330%, 0, 0) skewX(-14deg);
+    opacity: 0.85;
+  }
+  .contact-card__icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    color: var(--accent-2);
+    background-color: color-mix(in oklab, var(--accent) 12%, transparent);
+    border: 1px solid color-mix(in oklab, var(--accent) 24%, transparent);
+    transition: color 0.24s var(--ease), border-color 0.24s var(--ease);
+  }
+  .contact-card:hover .contact-card__icon {
+    color: var(--accent-3);
+  }
+  .contact-card__text {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  .contact-card__name {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .contact-card__value {
     font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+    user-select: all;
+    -webkit-user-select: all;
+  }
+  .contact-card__acts {
+    display: flex;
+    flex: none;
+    gap: 6px;
+  }
+  .contact-card__act {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--pill);
+    background-color: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.2s var(--ease), border-color 0.2s var(--ease),
+      background-color 0.2s var(--ease);
+  }
+  .contact-card__act:hover,
+  .contact-card__act:focus-visible {
+    color: var(--text);
+    border-color: color-mix(in oklab, var(--accent) 50%, transparent);
+    background-color: color-mix(in oklab, var(--accent) 14%, transparent);
   }
 }
 
@@ -2378,6 +2588,11 @@
     .idcard {
       padding: var(--sp4) var(--sp3);
     }
+    /* 胶囊行在窄屏可横向滑动，不换行、不撑破名片 */
+    .contact-pills {
+      justify-content: flex-start;
+      padding-inline: 2px;
+    }
     .about-hero {
       grid-template-columns: minmax(0, 1fr);
       justify-items: center;
@@ -2415,6 +2630,44 @@
     }
     .search-panel {
       max-height: calc(100svh - 32px);
+    }
+  }
+
+  /* 超窄屏：联系方式卡收紧一档，图标列 + 值 + 两个小按钮仍能同排 */
+  @media (max-width: 430px) {
+    /* 胶囊行改为换行居中：5 个标签在 360/390 下两行排满，不出内部滚动条
+       max-width 锁在 3 个胶囊 + 2 个 gap（≈238px）之上、4 个（≈312px）之下，
+       让 flex-wrap 在任意 ≤430 宽度都稳定断成 3+2 并整体居中 */
+    .contact-pills {
+      flex-wrap: wrap;
+      overflow: visible;
+      justify-content: center;
+      gap: 6px;
+      max-width: 16.5rem;
+      margin-inline: auto;
+    }
+    .contact-pill {
+      padding: 0 12px;
+      gap: 6px;
+    }
+    .contact-card {
+      grid-template-columns: 34px minmax(0, 1fr) auto;
+      gap: 10px;
+      padding: 12px;
+      min-height: 70px;
+    }
+    .contact-card__icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+    }
+    .contact-card__acts {
+      gap: 4px;
+    }
+    .contact-card__act {
+      min-height: 34px;
+      padding: 0 8px;
+      font-size: 11.5px;
     }
   }
 
@@ -2672,5 +2925,253 @@ html[data-theme="dark"] body {
     border: 1px solid var(--line-strong);
     border-radius: 50%;
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.26);
+  }
+}
+
+/* ==========================================================================
+   12) 本地图标（内联 sprite）
+   1024 网格、fill 继承 currentColor；页面里内联 <symbol>，正文用 <use>。
+   不 preload、不用 <img>：file:// 也能显示，且颜色跟随主题。
+   ========================================================================== */
+.icon-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.ic {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: currentColor;
+  vertical-align: -0.15em;
+  pointer-events: none;
+}
+.ic--md {
+  width: 24px;
+  height: 24px;
+}
+
+/* ==========================================================================
+   13) 开场加载层 #boot
+   性能取舍（详见 README）：
+   - fixed 覆盖层，不进文档流、不锁滚动 → 无 CLS、无滚动条跳动；
+   - 只用 transform / opacity；字标 letter-spacing 只跑一次 600ms；
+   - 全屏只有圆盘 1 层 backdrop-filter（96px 的小面积，取 #boot 自己的
+     径向渐变做磨砂），其余全部是实色/渐变，不再叠层；
+     退场后 display:none 并从 DOM 摘除，动画与合成层一起释放；
+   - prefers-reduced-motion 直接不显示。
+   ========================================================================== */
+#boot {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: grid;
+  place-items: center;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(
+      120% 80% at 50% 6%,
+      color-mix(in oklab, var(--accent) 15%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      90% 70% at 84% 94%,
+      color-mix(in oklab, var(--accent-3) 10%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+  opacity: 1;
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* 噪点：内联 data URI，一次绘制，无额外请求，也不加混合模式 */
+#boot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+  background-size: 120px 120px;
+  opacity: 0.07;
+  pointer-events: none;
+}
+.boot__inner {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+}
+.boot__disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  background-image: linear-gradient(150deg, var(--glass-a), var(--glass-b));
+  box-shadow: var(--shadow-flat);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  animation: boot-breathe 2.6s var(--ease) infinite alternate;
+}
+.boot__avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  object-fit: cover;
+}
+/* 环绕光环：conic 渐变 + 径向 mask 掏成细环，旋转只碰 transform */
+.boot__ring {
+  position: absolute;
+  inset: -13px;
+  border-radius: 50%;
+  background-image: conic-gradient(
+    from 0deg,
+    transparent 0 50%,
+    color-mix(in oklab, var(--accent) 45%, transparent) 66%,
+    var(--accent-2) 82%,
+    var(--accent-3) 92%,
+    transparent 100%
+  );
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 3px),
+    #000 calc(100% - 2px)
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 3px),
+    #000 calc(100% - 2px)
+  );
+  animation: boot-spin 1.8s linear infinite;
+  pointer-events: none;
+}
+.boot__word {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--muted);
+  letter-spacing: 0.42em;
+  text-indent: 0.42em; /* 抵消末字母后的字距，视觉居中 */
+  animation: boot-track 0.6s var(--ease-out) both;
+}
+.boot__track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background-color: color-mix(in oklab, var(--text) 8%, transparent);
+  overflow: hidden;
+}
+.boot__fill {
+  display: block;
+  height: 100%;
+  transform: scaleX(0.04);
+  transform-origin: 0 50%;
+  background-image: linear-gradient(
+    90deg,
+    var(--accent),
+    var(--accent-2),
+    var(--accent-3)
+  );
+  box-shadow: 0 0 10px color-mix(in oklab, var(--accent-2) 55%, transparent);
+  animation: boot-fill 2.4s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+/* 退场：整体淡出 420ms，圆盘放大并轻微失焦，字标上浮消失
+   淡出期间已不可见，立刻放行指针事件，别为一层空气挡掉首屏点击 */
+#boot.is-out {
+  opacity: 0;
+  pointer-events: none;
+}
+#boot.is-out .boot__disc {
+  animation: none;
+  transform: scale(1.06);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#boot.is-out .boot__ring {
+  opacity: 0;
+  transition: opacity 0.3s var(--ease);
+}
+#boot.is-out .boot__word {
+  opacity: 0;
+  transform: translate3d(0, -4px, 0);
+  transition: opacity 0.28s var(--ease), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#boot.is-out .boot__fill {
+  animation-play-state: paused;
+}
+#boot.is-done,
+#boot[hidden] {
+  display: none !important;
+}
+
+@keyframes boot-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes boot-breathe {
+  from {
+    transform: scale(0.98);
+  }
+  to {
+    transform: scale(1.02);
+  }
+}
+@keyframes boot-track {
+  from {
+    letter-spacing: 0.3em;
+    text-indent: 0.3em;
+    opacity: 0;
+  }
+  to {
+    letter-spacing: 0.42em;
+    text-indent: 0.42em;
+    opacity: 1;
+  }
+}
+@keyframes boot-fill {
+  0% {
+    transform: scaleX(0.04);
+  }
+  55% {
+    transform: scaleX(0.66);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 不显示开场层：直接放行内容，不为 420ms 的装饰打断阅读 */
+  #boot {
+    display: none !important;
+  }
+  .boot__ring,
+  .boot__disc,
+  .boot__word,
+  .boot__fill {
+    animation: none !important;
+  }
+  .contact-card,
+  .contact-pill,
+  .footer-card__social a,
+  .footer-card__social button,
+  .toast {
+    transition-duration: 0.01ms !important;
+  }
+  .contact-card:hover,
+  .contact-card:focus-within,
+  .contact-pill:hover,
+  .contact-pill:focus-visible,
+  .footer-card__social a:hover,
+  .footer-card__social button:hover {
+    transform: none;
+  }
+  .contact-card__sheen {
+    display: none;
   }
 }

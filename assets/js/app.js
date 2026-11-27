@@ -385,6 +385,162 @@
     }
   }
 
+  /* ---------------------------------------------------------- 开场加载 -- */
+  /* 时序：CSS 首帧即显示（HTML 里就是可见的，不靠 JS 点亮）。
+     window.load 后再等满最短 420ms 退场；readyState 已是 complete 时立刻兜底；
+     最迟 2.5s 强制退场，慢网/挂起的资源不会把页面钉在开场层。
+     退场只做 420ms 的 opacity/transform，结束后 display:none 并移出 DOM，
+     动画与合成层一起释放；全程不锁滚动、不遮挡交互超过半秒。 */
+  function initBoot() {
+    var boot = doc.getElementById("boot");
+    if (!boot) return;
+
+    var done = false;
+    var start = Date.now();
+    var MIN_SHOW = 420;
+    var MAX_SHOW = 2500;
+    var cap = null;
+
+    function release() {
+      boot.classList.add("is-done");
+      if (boot.parentNode) boot.parentNode.removeChild(boot);
+      boot = null;
+    }
+    function exit() {
+      if (done) return;
+      done = true;
+      if (cap) clearTimeout(cap);
+      window.removeEventListener("load", onLoad);
+      if (isReduced()) {
+        release();
+        return;
+      }
+      boot.classList.add("is-out");
+      setTimeout(release, 440);
+    }
+    function onLoad() {
+      setTimeout(exit, Math.max(0, MIN_SHOW - (Date.now() - start)));
+    }
+
+    /* 系统开启「减少动态」：CSS 已 display:none，这里直接把节点摘掉 */
+    if (isReduced()) {
+      release();
+      return;
+    }
+    cap = setTimeout(exit, MAX_SHOW);
+
+    if (doc.readyState === "complete") {
+      onLoad();
+    } else {
+      window.addEventListener("load", onLoad);
+    }
+    /* load 之后仍可能被长任务拖住，pageshow（含 bfcache 回退）也兜一次 */
+    window.addEventListener("pageshow", function () {
+      if (doc.readyState === "complete") onLoad();
+    });
+  }
+
+  /* ------------------------------------------------------ 联系方式复制 -- */
+  /* 单一委托：任意 [data-copy] 按钮 → 复制其值。
+     成功：轻量 toast（role=status，1.6s 自动消失），不新增模糊层。
+     失败：toast 提示 + 把值文本选中，用户可直接 Ctrl/⌘+C。 */
+  function initContacts() {
+    var toastEl = null;
+    var toastTimer = null;
+
+    function toast(msg, hold) {
+      if (!toastEl) {
+        toastEl = doc.createElement("div");
+        toastEl.className = "toast";
+        toastEl.id = "toast";
+        toastEl.setAttribute("role", "status");
+        toastEl.setAttribute("aria-live", "polite");
+        doc.body.appendChild(toastEl);
+      }
+      toastEl.textContent = msg;
+      /* 强制回流，保证连续点击也能重放淡入 */
+      void toastEl.offsetWidth;
+      toastEl.classList.add("is-in");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        if (toastEl) toastEl.classList.remove("is-in");
+      }, hold || 1600);
+    }
+
+    function selectNode(node) {
+      if (!node || !window.getSelection || !doc.createRange) return;
+      try {
+        var range = doc.createRange();
+        range.selectNodeContents(node);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (err) {}
+    }
+
+    function legacyCopy(text) {
+      var ta = doc.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;top:-9999px;opacity:0";
+      doc.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try {
+        ok = doc.execCommand("copy");
+      } catch (err) {
+        ok = false;
+      }
+      doc.body.removeChild(ta);
+      return ok;
+    }
+
+    /* 复制失败：优先选中卡片里那行值；胶囊/页脚没有值文本时，
+       toast 停留 6s 且自身可选中，用户能长按取走 */
+    function failed(btn, text) {
+      var card = btn.closest(".contact-card");
+      var value = card ? card.querySelector(".contact-card__value") : null;
+      toast("复制失败，请手动选中：" + text, 6000);
+      selectNode(value || btn);
+    }
+
+    function copied(btn, text) {
+      var name = btn.getAttribute("data-copy-name") || "内容";
+      toast("已复制" + name + "：" + text);
+      btn.classList.add("is-done");
+      setTimeout(function () {
+        btn.classList.remove("is-done");
+      }, 1600);
+    }
+
+    doc.addEventListener("click", function (e) {
+      var btn = e.target.closest ? e.target.closest("[data-copy]") : null;
+      if (!btn) return;
+      e.preventDefault();
+      var text = btn.getAttribute("data-copy") || "";
+      if (!text) return;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          function () {
+            copied(btn, text);
+          },
+          function () {
+            if (legacyCopy(text)) {
+              copied(btn, text);
+            } else {
+              failed(btn, text);
+            }
+          }
+        );
+      } else if (legacyCopy(text)) {
+        copied(btn, text);
+      } else {
+        failed(btn, text);
+      }
+    });
+  }
+
   /* ------------------------------------------------------------ 搜索 -- */
   function initSearch() {
     var modal = $("[data-search-modal]");
@@ -758,6 +914,11 @@
       $$("[data-search-open]").forEach(function (b) {
         b.setAttribute("aria-expanded", "false");
       });
+      /* bfcache 回来时开场层早就播过了：直接摘掉，别再闪一次 */
+      var bootLayer = doc.getElementById("boot");
+      if (bootLayer && bootLayer.parentNode) {
+        bootLayer.parentNode.removeChild(bootLayer);
+      }
     });
   }
 
@@ -887,6 +1048,8 @@
     initProgress();
     initToc();
     initCopy();
+    initBoot();
+    initContacts();
     initSearch();
     initDrawer();
     initFilters();

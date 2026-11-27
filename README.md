@@ -35,11 +35,41 @@ blog/
     ├── css/style.css          单文件设计系统（7 个 @layer）
     ├── js/app.js              全部交互（主题、顶栏、搜索、抽屉、筛选、TOC、复制、进度条）
     ├── js/posts.js            文章索引 window.BLOG_POSTS（搜索用，4 条）
+    ├── icons/                 5 个联系图标源文件（weixin / qq / mail / telegram / forum）
     └── img/avatar.jpg         头像（与 .recon/avatar.jpg 字节一致）
 ```
 
 六页的顶栏、侧栏、页脚、搜索浮层都是**写死在每页 HTML 里的全量 chrome**，不靠 JS 注入——所以禁用
 JS 仍然是完整站点，并且 `file://` 打开不会出现闪烁补位。
+
+### 图标来源与本地化
+
+| 图标 | 来源 | 文件 |
+| --- | --- | --- |
+| `ic-wechat` / `ic-qq` / `ic-mail` | iconfont.cn 公开项目字库，取 `icon-weixin2`、`icon-qq`、`icon-youxiang` 三条 path（原始字库脚本：`https://www.ecunkeji.com/Public/Home/font/iconfont.js`） | `assets/icons/weixin.svg`、`qq.svg`、`mail.svg` |
+| `ic-telegram` / `ic-forum` | 原字库没有，按同一 1024×1024 网格手绘补齐 | `assets/icons/telegram.svg`、`forum.svg` |
+
+五个文件全部复制到 `assets/icons/`，再以**每页内联 `<symbol>` 精灵**使用（`viewBox="0 0 1024 1024"`，
+`fill="currentColor"`，线条粗细统一）：
+
+```html
+<svg class="icon-sprite" aria-hidden="true">
+  <symbol id="ic-wechat" viewBox="0 0 1024 1024"><path d="…"/></symbol>
+  <symbol id="ic-qq"     viewBox="0 0 1024 1024"><path d="…"/></symbol>
+  <!-- … ic-mail / ic-telegram / ic-forum -->
+</svg>
+…
+<svg class="ic" aria-hidden="true"><use href="#ic-wechat"/></svg>
+```
+
+这么做的三个后果，都是想要的：
+
+- `file://` 打开可取：`<use href="#id">` 引的是**同文档**的 id，不跨文件请求，不受 CORS 限制；
+- 颜色跟随 `currentColor`：`--muted` / `--text` / `--accent` 主题切换时图标自动变色，不用备两套图；
+- 零外链：不再请求 at.alicdn.com（`grep -r alicdn` 全文 0 命中）。
+
+> 要替换图标：把新 SVG 以 `fill="currentColor"`、`viewBox="0 0 1024 1024"` 导出，先替换
+> `assets/icons/` 里的源文件，再同步每页顶部精灵里对应的 `<symbol>` 内容（7 页各一份，共 5 个 symbol）。
 
 ## 设计 token（`assets/css/style.css` 的 `@layer base`）
 
@@ -66,6 +96,45 @@ JS 仍然是完整站点，并且 `file://` 打开不会出现闪烁补位。
 
 顶栏只有**一层** `backdrop-filter`：`.site-header::before` 常驻 `blur(18px)`，滚动时换的是渐变与
 描边颜色（`--header-a/-b` → `--header-a-s/-b-s`），不再叠第二层 `::after`。
+
+## 开场加载动画（`#boot`）
+
+每页 `<body>` 第一个节点，固定覆盖层（`position: fixed; inset: 0; z-index: 220`），CSS 首帧即显示，
+不靠 JS 点亮，所以不会先闪一下正文再盖上。
+
+```
+#boot
+├── .boot__inner
+│   ├── .boot__disc          96px 圆盘，自身 1 层 backdrop-filter blur(10px)
+│   │   ├── .boot__ring      conic 渐变光环，径向 mask 掏成 3px 细环，1.8s linear 旋转
+│   │   └── .boot__avatar    44px 头像，1px 玻璃描边
+│   └── .boot__word          SINLEYCOOPER 字标，mono 12px / 0.42em 字距，一次性收拢 600ms
+└── .boot__track             底部 1px 进度轨道
+    └── .boot__fill          accent→accent-2→accent-3 渐变，scaleX 2.4s 走完
+```
+
+时序（`assets/js/app.js` 的 `initBoot()`）：
+
+| 触发 | 行为 |
+| --- | --- |
+| `window.load` | 补足最短 420ms（`MAX(0, 420 - elapsed)`）后开始退场 |
+| 脚本运行时 `readyState === 'complete'` | 立即兜底退场，不再等 `load`（SW 缓存 / bfcache 场景） |
+| 最迟 2.5s | `MAX_SHOW = 2500` 强制退场，慢网挂住的资源不会把页面钉在开场层 |
+| 退场 | 加 `is-out`：整体 420ms 淡出、圆盘 `scale(1.06)`、字标上浮 4px；440ms 后 `display:none` 并 `removeChild` |
+| `pageshow` | 兜底再走一次 `onLoad`；同时 bfcache 复位逻辑把残留节点直接 `removeChild`，回来不重播 |
+| `<noscript>` | `<noscript><style>#boot{display:none}</style></noscript>` 写在 `#boot` 之前 |
+| `prefers-reduced-motion: reduce` | CSS `display: none !important`，JS 里走 `release()` 立刻摘节点 |
+
+性能取舍：
+
+1. **最多 1 层 `backdrop-filter`**：只有 96px 的圆盘有 `blur(10px)`，面积小到可以忽略；噪点用内联
+   data URI（一次绘制、0 请求），其余全是实色与渐变。
+2. **结束后移出 DOM**：`is-done` 只是兜底，真正生效的是 `removeChild`——旋转、呼吸两条无限动画、
+   一次性进度条与合成层随之释放，不留 `visibility: hidden` 的空壳。
+3. **不锁滚动**：没有 `overflow: hidden`、没有挪 `body` 的 `position: fixed`；覆盖层本身不进文档流，
+   所以 0 CLS、没有滚动条跳动。
+4. **遮挡交互 ≈ 0.86s 上限**（420ms 最短展示 + 440ms 淡出；淡出层 `opacity: 0` 但仍在接收事件，
+   所以按满额算）。一次性、只在首屏出现，之后节点已不在 DOM，滚动与点击全程不锁。
 
 ## 性能取舍
 
@@ -124,6 +193,36 @@ JS 仍然是完整站点，并且 `file://` 打开不会出现闪烁补位。
 5. **头像**：替换 `assets/img/avatar.jpg`（保持正方形，96/120/32/28 四个尺寸靠 CSS 缩放）。
 6. **配色**：只改 `@layer base` 里的 CSS 变量，别在各组件里写死颜色。
 
+## 联系方式
+
+五个渠道，值就是下面这些字面量——改一处要同时改三处 DOM（见「出现位置」）：
+
+| 渠道 | 值 | 可点击动作 |
+| --- | --- | --- |
+| 微信 | `lynx325577` | **只复制**（微信没有能直接唤起好友的 URL scheme，做个假链接反而误导） |
+| QQ | `3255774340` | 复制 + `https://wpa.qq.com/msgrd?v=3&uin=3255774340&site=qq&menu=yes` |
+| 邮箱 | `CS@lynx.us.kg` | 复制 + `mailto:CS@lynx.us.kg` |
+| Telegram | `@lynx9011` | 复制 + `https://t.me/lynx9011` |
+| linux.do | `SinleyCooper` | 复制 + `https://linux.do/u/sinleycooper` |
+
+**出现位置**（三套 UI，同一份值，`data-copy` 决定复制什么）：
+
+| 位置 | 结构 | 数量 |
+| --- | --- | --- |
+| `about.html` 联系区块 | `.contact-card` 玻璃卡：24px 图标 + 名称 + 等宽值 + 「复制」按钮（QQ/邮箱/TG/linux.do 多一个跳转按钮） | 5 行 |
+| 首页 `.idcard` 下方 | `.contact-pills` 胶囊条：`glass--flat` 不叠 blur，图标 + 短标签（微信 / QQ / 邮箱 / TG / 论坛） | 5 个 |
+| 全站页脚 | `.footer-card__social`：纯图标按钮 / 链接，`aria-label` 带完整值 | 每页 5 个 × 7 页 |
+
+**交互**（`app.js` 的 contact 模块，事件委托在 `document` 上）：
+
+1. 点 `[data-copy]` → `navigator.clipboard.writeText(text)`；Promise 被拒或 API 不存在时，
+   降级到 `document.execCommand('copy')`（临时 `<textarea>` + `select()`，用完即删）。
+2. 成功：`#toast`（懒创建，`role="status" aria-live="polite"`）显示「已复制微信号：lynx325577」，
+   **1.6s** 后 `is-in` 移除淡出；按钮同步 `is-done` 1.6s。
+3. 失败：toast 停留 6s 并选中卡片里的值文本，用户可长按 / `Ctrl+C` 手动取走。
+4. 复制是 `<button type="button">`，跳转是同级 `<a>`，两者不嵌套；外链统一
+   `target="_blank" rel="noopener"`。
+
 ## 与规格的两处显式取舍
 
 - **分类 chips 比规格多一个「网络」**：`posts.js` 第 3 篇是 `network / 网络`，若列表页不给这个 chip，
@@ -179,7 +278,42 @@ Playwright 复测（390×844，按文档计）
 - 搜索浮层多了一个可见的关闭按钮（`[data-search-close]`，32×32，图标按钮），Esc 提示只留桌面；
   触发器带 `aria-keyshortcuts="Control+K Meta+K"` 与 `aria-expanded`，开合状态由 JS 同步。
 
----
+### 联系方式与开场动画轮（Playwright 实测，2026-11-27）
+
+```
+cd /root/.shots && node /tmp/verify.js        # 7 页；1440×900，另测 390 / 360 两档宽度；context 带 clipboard-read/write
+node /tmp/verify-glass.js                     # backdrop-filter 计数：只算 getClientRects().length > 0 的元素
+```
+
+| # | 命令 / 断言 | 期望 | 实测 |
+| --- | --- | --- | --- |
+| 1 | 7 页 `#boot` 在 `load` 后 1.6s 的 display | `none` 或已移除 | 7/7 = `removed`（`removeChild` 生效，不只是 `display:none`） |
+| 2 | about.html 五个联系值在 DOM / 可见文本 | 5/5 | `lynx325577`、`3255774340`、`CS@lynx.us.kg`、`@lynx9011`、`SinleyCooper` 全部命中（DOM + innerText 各 5/5） |
+| 3 | 点首个复制按钮后 `navigator.clipboard.readText()` | `lynx325577` | `lynx325577`；toast =「已复制微信号：lynx325577」，`role=status`，1.6s 后 `is-in` 已移除 |
+| 4 | 1440 首页 / 文章页 / 搜索打开、390 抽屉打开 的 `backdrop-filter` 计数 | ≤6 | **5 / 4 / 6 / 5**（元素 4/3/5/4 + 顶栏 `::before` 各 1） |
+| 5 | 390 与 360 宽，7 页 `scrollWidth === clientWidth` | 7/7 × 2 | 390：7/7；360：7/7，两档 `sw == cw`，零横向溢出 |
+| 6 | 全站外部请求（过滤 `127.0.0.1:8099` 与 `data:`）/ console error | 0 / 0 | 外部请求 0；console error 0；pageerror 0 |
+
+第 4 项的明细（`verify-glass.js` 只统计有盒子的元素，被 `display:none` 祖先隐藏的搜索面板不计）：
+
+```
+1440 首页       search-trigger / #site-sidebar / .idcard / .footer-card          → 4 + 顶栏 1 = 5
+1440 文章页     search-trigger / #site-sidebar / .footer-card                     → 3 + 顶栏 1 = 4
+1440 搜索打开   以上三块 + .idcard + .search-panel                                → 5 + 顶栏 1 = 6
+390  抽屉打开   search-trigger / #site-sidebar / .idcard / .footer-card           → 4 + 顶栏 1 = 5
+```
+
+截图（1440×900 / 390×844，deviceScaleFactor 2）：
+
+- `/root/.shots/out/readme-1440-index.png`
+- `/root/.shots/out/readme-1440-article.png`
+- `/root/.shots/out/readme-1440-search.png`
+- `/root/.shots/out/readme-390-drawer.png`
+- `/root/.shots/out/readme-about-contact.png`（复制后 toast 在屏）
+- `/root/.shots/out/readme-about-full.png`
+
+**结论：全部通过。** 与 `## 性能取舍` 第 1 条的口径一致——元素 4/3/5/4、含顶栏 1 层后 5/4/6/5，
+抽屉态那 1 层侧栏面板已在计数内，没有再叠出第 7 层。
 
 ## 部署
 
@@ -187,7 +321,7 @@ Playwright 复测（390×844，按文档计）
 - 线上地址：https://blog-9q3.pages.dev （Cloudflare Pages，项目名 `blog`，生产分支 `main`）
 - 手动发布：
   ```bash
-  npx wrangler pages deploy . --project-name blog --branch main
+  CLOUDFLARE_ACCOUNT_ID=dbb57575b2cbc02403db121382a6f7d5 npx wrangler pages deploy . --project-name blog --branch main
   ```
-  依赖 `CLOUDFLARE_ACCOUNT_ID=dbb57575b2cbc02403db121382a6f7d5`（或 `wrangler login` 后自动带出）。
 - 站点为 100% 静态文件，无需构建命令与输出目录，Pages 直接托管仓库根目录。
+- 缓存与头策略在 `_headers`：HTML `max-age=0, must-revalidate`，`/assets/*` `max-age=31536000, immutable`。

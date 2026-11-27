@@ -399,7 +399,34 @@
     var start = Date.now();
     var MIN_SHOW = 420;
     var MAX_SHOW = 2500;
+    var DECODE_WAIT = 300;
     var cap = null;
+
+    /* 退场前等圆盘头像解码完（上限 DECODE_WAIT），失败也不阻塞退场：
+       慢网首帧不会只剩一个空圈；decode 不存在/抛错/超时都直接放行。 */
+    function waitAvatar() {
+      var img = boot ? boot.querySelector("img.boot__avatar") : null;
+      if (!img || typeof img.decode !== "function" || typeof Promise !== "function") {
+        return null;
+      }
+      var dec = null;
+      try {
+        dec = img.decode();
+      } catch (err) {
+        return null;
+      }
+      if (!dec || typeof dec.then !== "function") return null;
+      try {
+        return Promise.race([
+          dec.then(null, function () {}),
+          new Promise(function (resolve) {
+            setTimeout(resolve, DECODE_WAIT);
+          })
+        ]);
+      } catch (err) {
+        return null;
+      }
+    }
 
     function release() {
       boot.classList.add("is-done");
@@ -419,7 +446,17 @@
       setTimeout(release, 440);
     }
     function onLoad() {
-      setTimeout(exit, Math.max(0, MIN_SHOW - (Date.now() - start)));
+      var remain = Math.max(0, MIN_SHOW - (Date.now() - start));
+      var wait = waitAvatar();
+      if (!wait) {
+        setTimeout(exit, remain);
+        return;
+      }
+      wait.then(function () {
+        setTimeout(exit, remain);
+      }, function () {
+        setTimeout(exit, remain);
+      });
     }
 
     /* 系统开启「减少动态」：CSS 已 display:none，这里直接把节点摘掉 */

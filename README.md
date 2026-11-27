@@ -352,6 +352,6 @@ cd /root/.shots && node vault_verify.js      # 29 项断言，1440×900 + 390×8
 
 ## 部署
 
-- 源码仓库：https://github.com/lynx-Cs/blog
-- 线上地址：https://blog-9q3.pages.dev （Cloudflare Pages，项目名 `blog`，生产分支 `main`）
-- 手动发布：`CLOUDFLARE_ACCOUNT_ID=dbb57575b2cbc02403db121382a6f7d5 npx wrangler pages deploy . --project-name blog --branch main`
+- 仓库：https://github.com/lynx-Cs/blog
+- 线上：https://blog-9q3.pages.dev
+- 发布：`CLOUDFLARE_ACCOUNT_ID=dbb57575b2cbc02403db121382a6f7d5 npx wrangler pages deploy . --project-name blog --branch main`

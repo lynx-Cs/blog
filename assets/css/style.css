@@ -955,6 +955,12 @@
     flex-wrap: wrap;
     gap: 14px;
   }
+  /* 构建标记：与相邻 meta 文本同色同字号，tabular-nums 防止数字宽度跳动 */
+  .footer-card__build {
+    font-size: inherit;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in oklab, var(--text) 72%, var(--muted));
+  }
   .footer-card__links {
     display: flex;
     flex-wrap: wrap;

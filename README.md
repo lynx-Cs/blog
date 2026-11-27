@@ -188,40 +188,43 @@ JS 仍然是完整站点，并且 `file://` 打开不会出现闪烁补位。
    `data-title`、`data-excerpt`、`data-tags` 必须和 `posts.js` 一致，否则分类/关键词筛选会漏。
 3. **分类**：当前 6 类（算法 / 架构 / 网络 / 数据库 / 系统设计 / 工具），数量角标写在侧栏 `<span class="count">`
    与列表页 chips 的 `.chip__count`；新增分类要同时改这两处。
-4. **个人信息**：姓名、bio、chips、时间线、简历卡、联系方式占位（`github.com/[your-handle]`、
-   `hello@[your-domain]`）分别在 `index.html`、`about.html`。
+4. **个人信息**：姓名、bio、chips、时间线、简历卡分别在 `index.html`、`about.html`；
+   **联系方式的值是密文**，改值要按「联系方式：前端加密」一节重新加密后替换 `app.js` 的 `VAULT`。
 5. **头像**：替换 `assets/img/avatar.jpg`（保持正方形，96/120/32/28 四个尺寸靠 CSS 缩放）。
 6. **配色**：只改 `@layer base` 里的 CSS 变量，别在各组件里写死颜色。
 
-## 联系方式
+## 联系方式：前端加密
 
-五个渠道，值就是下面这些字面量——改一处要同时改三处 DOM（见「出现位置」）：
+五个渠道（微信 / QQ / 邮箱 / Telegram / linux.do）的值不再以明文出现在任何 HTML、JS、CSS 里，
+而是加密成一段密文，输入姓名才解出来。
 
-| 渠道 | 值 | 可点击动作 |
-| --- | --- | --- |
-| 微信 | `lynx325577` | **只复制**（微信没有能直接唤起好友的 URL scheme，做个假链接反而误导） |
-| QQ | `3255774340` | 复制 + `https://wpa.qq.com/msgrd?v=3&uin=3255774340&site=qq&menu=yes` |
-| 邮箱 | `CS@lynx.us.kg` | 复制 + `mailto:CS@lynx.us.kg` |
-| Telegram | `@lynx9011` | 复制 + `https://t.me/lynx9011` |
-| linux.do | `SinleyCooper` | 复制 + `https://linux.do/u/sinleycooper` |
+- **算法**：`PBKDF2-SHA256`，210000 次迭代，16 字节随机 salt，导出 256 位密钥；`AES-GCM` 用 12 字节
+  随机 iv 加密 UTF-8 明文（明文是 JSON）。输入姓名先 `value.trim().normalize('NFC')` 再派生密钥，
+  GCM 认证标签校验失败即判定姓名错误（不靠字符串比较）。
+- **密文位置**：`assets/js/app.js` 顶部的 `VAULT` 常量，`salt` / `iv` / `ct` 三个 base64 字段，
+  全站唯一一份。about 卡片、首页胶囊、页脚图标都从这一份解密，不再各存一份；`data-*` 属性只放渠道
+  key（`wechat`、`qq`、`email`、`tg`、`linuxdo`），值元素初始为空，解锁后才由 JS 写入。
+- **`aria-label` 不含值**：锁定态一律「微信（需解锁）」这类写法。
+- **解锁**：about 联系区块的玻璃卡里输入姓名 →「解锁」（回车同效）。错误：卡片抖动 150ms
+  （`prefers-reduced-motion` 下不抖）+ `aria-live="polite"` 提示「姓名不对，再想想」，不清空输入，
+  按钮 disabled 200ms 防连点。正确：锁定卡淡出并收起高度，5 张 `.contact-card` 以 55ms 步进淡入、
+  值逐字填充，焦点落到第一张卡的「复制」。
+- **会话缓存**：解锁时把**导出的 AES 密钥**（raw → base64）写进 `sessionStorage` 的 `sc-vault-key`，
+  同一标签页内跳其它页时 `importKey` 回来直接解密，不用二次输入；解密结果同时缓存在内存里，避免重复
+  解密。`sessionStorage` 不可用（部分 `file://` 场景）时静默降级为「仅内存」，不报错、不弹提示。
+  区块右上角「锁定」按钮清除 `sessionStorage` 并回到锁定态。
+- **首页胶囊与页脚图标**：锁定时可点，点开同一个 `.vault-pop` 解锁面板（实色面板，不叠新模糊层）；
+  解锁后胶囊直接复制 / 跳转。
+- **诚实说明**：这是**前端门槛**，不是服务端鉴权。密文、算法、迭代次数都在客户端，拿到 `app.js`
+  的人可以离线暴力尝试；它挡住的是随手 View Source 的爬虫和人，不是有备而来的攻击者。真在意隐私，
+  得把值放到服务端接口后面做鉴权。
 
-**出现位置**（三套 UI，同一份值，`data-copy` 决定复制什么）：
+### 改值流程
 
-| 位置 | 结构 | 数量 |
-| --- | --- | --- |
-| `about.html` 联系区块 | `.contact-card` 玻璃卡：24px 图标 + 名称 + 等宽值 + 「复制」按钮（QQ/邮箱/TG/linux.do 多一个跳转按钮） | 5 行 |
-| 首页 `.idcard` 下方 | `.contact-pills` 胶囊条：`glass--flat` 不叠 blur，图标 + 短标签（微信 / QQ / 邮箱 / TG / 论坛） | 5 个 |
-| 全站页脚 | `.footer-card__social`：纯图标按钮 / 链接，`aria-label` 带完整值 | 每页 5 个 × 7 页 |
-
-**交互**（`app.js` 的 contact 模块，事件委托在 `document` 上）：
-
-1. 点 `[data-copy]` → `navigator.clipboard.writeText(text)`；Promise 被拒或 API 不存在时，
-   降级到 `document.execCommand('copy')`（临时 `<textarea>` + `select()`，用完即删）。
-2. 成功：`#toast`（懒创建，`role="status" aria-live="polite"`）显示「已复制微信号：lynx325577」，
-   **1.6s** 后 `is-in` 移除淡出；按钮同步 `is-done` 1.6s。
-3. 失败：toast 停留 6s 并选中卡片里的值文本，用户可长按 / `Ctrl+C` 手动取走。
-4. 复制是 `<button type="button">`，跳转是同级 `<a>`，两者不嵌套；外链统一
-   `target="_blank" rel="noopener"`。
+1. 用同一套参数重新加密：`PBKDF2-SHA256(password, salt, 210000) → AES-GCM(iv, json)`，
+   输出 base64 的 `salt` / `iv` / `ct`；
+2. 替换 `app.js` 里的 `VAULT`；
+3. `grep -rn` 一遍确认新值没在这 7 页 html / css / js / README 里留下字面量。
 
 ## 与规格的两处显式取舍
 
@@ -288,8 +291,8 @@ node /tmp/verify-glass.js                     # backdrop-filter 计数：只算 
 | # | 命令 / 断言 | 期望 | 实测 |
 | --- | --- | --- | --- |
 | 1 | 7 页 `#boot` 在 `load` 后 1.6s 的 display | `none` 或已移除 | 7/7 = `removed`（`removeChild` 生效，不只是 `display:none`） |
-| 2 | about.html 五个联系值在 DOM / 可见文本 | 5/5 | `lynx325577`、`3255774340`、`CS@lynx.us.kg`、`@lynx9011`、`SinleyCooper` 全部命中（DOM + innerText 各 5/5） |
-| 3 | 点首个复制按钮后 `navigator.clipboard.readText()` | `lynx325577` | `lynx325577`；toast =「已复制微信号：lynx325577」，`role=status`，1.6s 后 `is-in` 已移除 |
+| 2 | about.html 五个联系值在 DOM / 可见文本 | 5/5 | 当时是明文渲染，5 个值 DOM + innerText 各 5/5（现已改为加密，见下一节） |
+| 3 | 点首个复制按钮后 `navigator.clipboard.readText()` | 微信号 | 与卡片值一致；toast 为「已复制微信号：…」，`role=status`，1.6s 后 `is-in` 已移除 |
 | 4 | 1440 首页 / 文章页 / 搜索打开、390 抽屉打开 的 `backdrop-filter` 计数 | ≤6 | **5 / 4 / 6 / 5**（元素 4/3/5/4 + 顶栏 `::before` 各 1） |
 | 5 | 390 与 360 宽，7 页 `scrollWidth === clientWidth` | 7/7 × 2 | 390：7/7；360：7/7，两档 `sw == cw`，零横向溢出 |
 | 6 | 全站外部请求（过滤 `127.0.0.1:8099` 与 `data:`）/ console error | 0 / 0 | 外部请求 0；console error 0；pageerror 0 |
@@ -315,6 +318,38 @@ node /tmp/verify-glass.js                     # backdrop-filter 计数：只算 
 **结论：全部通过。** 与 `## 性能取舍` 第 1 条的口径一致——元素 4/3/5/4、含顶栏 1 层后 5/4/6/5，
 抽屉态那 1 层侧栏面板已在计数内，没有再叠出第 7 层。
 
+### 联系方式加密轮（Playwright 实测，2026-11-27）
+
+```
+cd /root/.shots && node vault_verify.js      # 29 项断言，1440×900 + 390×844，深/浅双主题
+# 服务：cd /sdcard/work1/blog && python3 -m http.server 8099
+```
+
+| # | 验收点 | 实测 |
+| --- | --- | --- |
+| 1 | about 未解锁时 `documentElement.innerHTML` / 可见文本里不得出现 5 个值 | DOM 0/5、innerText 0/5；站点 7 页 html + css + js + README 全库 `grep` 0 命中 |
+| 2 | 输入「陈」 | 提示「姓名不对，再想想」，输入未被清空，值仍 0/5 命中 |
+| 3 | 输入「陈华」 | 5 张卡出现，值 = 微信 / QQ / 邮箱 / Telegram（展示补 `@`）/ linux.do 均正确，焦点在首个「复制」 |
+| 4 | 点微信复制 | `navigator.clipboard.readText()` = 微信值，toast 同步出现 |
+| 5 | 解锁后同标签跳首页 / 新开 context | 同标签胶囊直接可用（`aria-label` 已含值，点击即复制、不弹面板）；新 context 仍是「微信（需解锁）」 |
+| 6 | 未解锁点首页胶囊 / 页脚图标 | 都弹出同一个解锁面板，Esc 可关，面板内姓名错误同样提示 |
+| 7 | 1440 / 390 × 深/浅 截图 | `scrollWidth === clientWidth` 四态全等；可见按钮 `offsetHeight ≥ 40`；无错位 |
+| 8 | 外部请求 / console error / backdrop-filter / CLS | 外部请求 0、console error 0；四态模糊层 5（about 锁）/5（about 解）/5（首页锁）/5（面板）；解锁后 CLS total 0.0001 |
+| 9 | README | 本节 + 「联系方式：前端加密」节，明文表格已删 |
+
+截图（元素截图，deviceScaleFactor 2）：`/root/.shots/out/vault-{1440,390}-about-{locked,unlocked}-{dark,light}.png`、
+`/root/.shots/out/vault-1440-index-panel-dark.png`。
+
+两个实测口径，写下来免得下次误判：
+
+- **本机 headless 不自发产帧**：700ms 只跑 4 帧、`document.timeline` 停在 0，`opacity` 的 transition
+  会卡在 `currentTime = 0`（不是 CSS 写错——规则命中了，`getComputedStyle` 也能读到 `.is-open` 的
+  `opacity: 1` 目标值）。验证脚本里先截一张图强制合成、再 `getAnimations().forEach(a => a.finish())`，
+  拿到的才是真实浏览器里过渡结束后的画面。
+- **`file://` 下 WebCrypto**：Chromium / Firefox 都把 `file://` 当安全上下文，`crypto.subtle` 可用；
+  但 `file://` 的 `sessionStorage` 在某些实现里会抛异常，代码里 `try/catch` 后降级为「仅内存」，
+  表现是「刷新或跳页要重新输入姓名」，其余功能不受影响。
+
 ## 部署
 
 - 源码仓库：https://github.com/lynx-Cs/blog
@@ -324,4 +359,3 @@ node /tmp/verify-glass.js                     # backdrop-filter 计数：只算 
   CLOUDFLARE_ACCOUNT_ID=dbb57575b2cbc02403db121382a6f7d5 npx wrangler pages deploy . --project-name blog --branch main
   ```
 - 站点为 100% 静态文件，无需构建命令与输出目录，Pages 直接托管仓库根目录。
-- 缓存与头策略在 `_headers`：HTML `max-age=0, must-revalidate`，`/assets/*` `max-age=31536000, immutable`。

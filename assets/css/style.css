@@ -3175,3 +3175,283 @@ html[data-theme="dark"] body {
     display: none;
   }
 }
+
+/* ------------------------------------------------------ 联系方式保险箱 -- */
+@layer components {
+  /* 锁定卡：扁平玻璃层，不新增 backdrop-filter */
+  .vault {
+    display: grid;
+    gap: var(--sp2);
+    margin-bottom: var(--sp2);
+    padding: 20px var(--sp4);
+    border-radius: var(--r-md);
+    overflow: hidden;
+    transition: opacity 0.22s var(--ease), transform 0.22s var(--ease),
+      height 0.26s var(--ease);
+  }
+  .vault.is-out {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  .vault__top {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--sp2);
+  }
+  .vault__badge {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    color: var(--accent-2);
+    background-color: color-mix(in oklab, var(--accent) 12%, transparent);
+    border: 1px solid color-mix(in oklab, var(--accent) 24%, transparent);
+  }
+  .vault__badge svg {
+    width: 20px;
+    height: 20px;
+  }
+  .vault__head {
+    min-width: 0;
+  }
+  .vault__title {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .vault__hint {
+    margin-top: 2px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .vault__form {
+    display: grid;
+    gap: 6px;
+  }
+  .vault__label {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .vault__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    /* 宽屏下输入框不被拉满：输入框 + 解锁按钮成组居左，上限 ≈416px */
+    max-width: 26rem;
+  }
+  .vault__input {
+    flex: 1 1 150px;
+    min-width: 0;
+    height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    background-color: color-mix(in oklab, var(--bg) 55%, transparent);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1;
+  }
+  [data-theme="light"] .vault__input {
+    background-color: rgba(255, 255, 255, 0.72);
+  }
+  .vault__input:focus-visible {
+    border-color: color-mix(in oklab, var(--accent) 60%, transparent);
+  }
+  .vault__submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 20px;
+    border: 1px solid color-mix(in oklab, var(--accent) 55%, transparent);
+    border-radius: var(--pill);
+    background-color: color-mix(in oklab, var(--accent) 82%, #000 8%);
+    color: #fff;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    transition: filter 0.2s var(--ease), opacity 0.2s var(--ease);
+  }
+  .vault__submit:hover:not(:disabled) {
+    filter: brightness(1.14);
+  }
+  .vault__submit:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .vault__msg {
+    min-height: 1.2em;
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .vault__msg[data-tone="err"] {
+    color: color-mix(in oklab, #ff6b6b 82%, var(--text));
+  }
+  .vault__relock {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    margin-left: auto;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--pill);
+    background-color: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .vault__relock:hover {
+    color: var(--text);
+    border-color: color-mix(in oklab, var(--accent) 50%, transparent);
+  }
+
+  /* hidden 属性必须压过组件自身的 display */
+  .vault[hidden],
+  .vault-pop[hidden],
+  .contact-grid[hidden],
+  .contact-card[hidden],
+  .vault__relock[hidden] {
+    display: none;
+  }
+
+  /* 解锁后卡片阶梯入场：只动 transform / opacity */
+  .contact-card.is-in {
+    animation: vault-card-in 0.34s var(--ease-out) both;
+  }
+  @keyframes vault-card-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* 解锁面板：实色底，不再加一层 backdrop-filter */
+  .vault-pop {
+    position: fixed;
+    inset: 0;
+    z-index: 260;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    opacity: 0;
+    transition: opacity 0.18s var(--ease);
+  }
+  .vault-pop.is-open {
+    opacity: 1;
+  }
+  .vault-pop__scrim {
+    position: absolute;
+    inset: 0;
+    background-color: var(--scrim);
+  }
+  .vault-pop__panel {
+    position: relative;
+    display: grid;
+    gap: var(--sp2);
+    width: min(92vw, 400px);
+    padding: 20px var(--sp4) var(--sp4);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--r-md);
+    background-color: color-mix(in oklab, var(--bg-2) 96%, #ffffff 4%);
+    box-shadow: 0 26px 64px -28px rgba(0, 0, 0, 0.85);
+    transform: translate3d(0, 8px, 0) scale(0.99);
+    transition: transform 0.2s var(--ease-out);
+  }
+  .vault-pop.is-open .vault-pop__panel {
+    transform: none;
+  }
+  .vault-pop__x {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .vault-pop__x svg {
+    width: 16px;
+    height: 16px;
+  }
+  .vault-pop__x:hover {
+    color: var(--text);
+    background-color: color-mix(in oklab, var(--accent) 14%, transparent);
+  }
+  .vault.is-shake,
+  .vault-pop__panel.is-shake {
+    animation: vault-shake 0.15s var(--ease);
+  }
+  @keyframes vault-shake {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+    25% {
+      transform: translate3d(-5px, 0, 0);
+    }
+    55% {
+      transform: translate3d(4px, 0, 0);
+    }
+    80% {
+      transform: translate3d(-2px, 0, 0);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .vault {
+      padding: 18px var(--sp3);
+    }
+  }
+
+  @media (max-width: 430px) {
+    /* 移动端恢复满宽：输入框按容器宽减按钮（26rem 上限在 ≤430 屏上本就不会生效，这里显式钉住） */
+    .vault__row {
+      max-width: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vault,
+    .vault-pop,
+    .vault-pop__panel,
+    .vault__submit {
+      transition-duration: 0.01ms !important;
+    }
+    .contact-card.is-in,
+    .vault.is-shake,
+    .vault-pop__panel.is-shake {
+      animation: none !important;
+    }
+  }
+}
+
+/* 卡片动作按钮原来是 36px（移动 34px），统一抬到 40px 触控目标。
+   原规则在 @layer pages 里，这里用最后的 utils 层覆盖，不动原组件定义。 */
+@layer utils {
+  .contact-card__act {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+  @media (max-width: 639px) {
+    .contact-card__act {
+      min-height: 40px;
+      padding: 0 10px;
+    }
+  }
+}

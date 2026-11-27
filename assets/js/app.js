@@ -440,105 +440,667 @@
     });
   }
 
-  /* ------------------------------------------------------ 联系方式复制 -- */
-  /* 单一委托：任意 [data-copy] 按钮 → 复制其值。
-     成功：轻量 toast（role=status，1.6s 自动消失），不新增模糊层。
-     失败：toast 提示 + 把值文本选中，用户可直接 Ctrl/⌘+C。 */
-  function initContacts() {
-    var toastEl = null;
-    var toastTimer = null;
+  /* ------------------------------------------------------------ toast -- */
+  /* 轻量 toast：实色底、无模糊层，role=status / aria-live=polite，1.6s 自消 */
+  var toastEl = null;
+  var toastTimer = null;
+  function showToast(msg, hold) {
+    if (!toastEl) {
+      toastEl = doc.createElement("div");
+      toastEl.className = "toast";
+      toastEl.id = "toast";
+      toastEl.setAttribute("role", "status");
+      toastEl.setAttribute("aria-live", "polite");
+      doc.body.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    /* 强制回流，保证连续点击也能重放淡入 */
+    void toastEl.offsetWidth;
+    toastEl.classList.add("is-in");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      if (toastEl) toastEl.classList.remove("is-in");
+    }, hold || 1600);
+  }
 
-    function toast(msg, hold) {
-      if (!toastEl) {
-        toastEl = doc.createElement("div");
-        toastEl.className = "toast";
-        toastEl.id = "toast";
-        toastEl.setAttribute("role", "status");
-        toastEl.setAttribute("aria-live", "polite");
-        doc.body.appendChild(toastEl);
+  function selectNode(node) {
+    if (!node || !window.getSelection || !doc.createRange) return;
+    try {
+      var range = doc.createRange();
+      range.selectNodeContents(node);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } catch (err) {}
+  }
+
+  function legacyCopy(text) {
+    var ta = doc.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:-9999px;opacity:0";
+    doc.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try {
+      ok = doc.execCommand("copy");
+    } catch (err) {
+      ok = false;
+    }
+    doc.body.removeChild(ta);
+    return ok;
+  }
+
+  /* 复制：Clipboard API → execCommand 兜底；都失败时 toast 长驻并选中可复制文本。
+     值由调用方传入，DOM 上只有解锁之后才写 data-copy。 */
+  function copyText(btn, text, name) {
+    if (!text) return;
+    var done = function () {
+      showToast("已复制" + (name || "内容") + "：" + text);
+      if (btn && btn.classList) {
+        btn.classList.add("is-done");
+        setTimeout(function () {
+          btn.classList.remove("is-done");
+        }, 1600);
       }
-      toastEl.textContent = msg;
-      /* 强制回流，保证连续点击也能重放淡入 */
-      void toastEl.offsetWidth;
-      toastEl.classList.add("is-in");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () {
-        if (toastEl) toastEl.classList.remove("is-in");
-      }, hold || 1600);
-    }
-
-    function selectNode(node) {
-      if (!node || !window.getSelection || !doc.createRange) return;
-      try {
-        var range = doc.createRange();
-        range.selectNodeContents(node);
-        var sel = window.getSelection();
-        sel.removeAllRanges();
-        sel.addRange(range);
-      } catch (err) {}
-    }
-
-    function legacyCopy(text) {
-      var ta = doc.createElement("textarea");
-      ta.value = text;
-      ta.setAttribute("readonly", "");
-      ta.style.cssText = "position:fixed;top:-9999px;opacity:0";
-      doc.body.appendChild(ta);
-      ta.select();
-      var ok = false;
-      try {
-        ok = doc.execCommand("copy");
-      } catch (err) {
-        ok = false;
+    };
+    var failed = function () {
+      if (legacyCopy(text)) {
+        done();
+        return;
       }
-      doc.body.removeChild(ta);
-      return ok;
-    }
-
-    /* 复制失败：优先选中卡片里那行值；胶囊/页脚没有值文本时，
-       toast 停留 6s 且自身可选中，用户能长按取走 */
-    function failed(btn, text) {
-      var card = btn.closest(".contact-card");
+      var card = btn && btn.closest ? btn.closest(".contact-card") : null;
       var value = card ? card.querySelector(".contact-card__value") : null;
-      toast("复制失败，请手动选中：" + text, 6000);
+      showToast("复制失败，请手动选中：" + text, 6000);
       selectNode(value || btn);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, failed);
+    } else {
+      failed();
     }
+  }
 
-    function copied(btn, text) {
-      var name = btn.getAttribute("data-copy-name") || "内容";
-      toast("已复制" + name + "：" + text);
-      btn.classList.add("is-done");
-      setTimeout(function () {
-        btn.classList.remove("is-done");
-      }, 1600);
-    }
-
+  /* ------------------------------------------------------ 联系方式复制 -- */
+  /* 单一委托：任意 [data-copy] 按钮 → 复制其值（值由保险箱解锁后写入）。 */
+  function initContacts() {
     doc.addEventListener("click", function (e) {
       var btn = e.target.closest ? e.target.closest("[data-copy]") : null;
       if (!btn) return;
       e.preventDefault();
-      var text = btn.getAttribute("data-copy") || "";
-      if (!text) return;
+      copyText(
+        btn,
+        btn.getAttribute("data-copy") || "",
+        btn.getAttribute("data-copy-name") || "内容"
+      );
+    });
+  }
 
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(
-          function () {
-            copied(btn, text);
+  /* ---------------------------------------------------- 联系方式保险箱 -- */
+  /* 联系方式的值只在解密后的内存里出现，页面 / 样式 / 文档里只剩下面这个密文对象：
+     PBKDF2-SHA256 · 210000 次 · 16B salt → AES-GCM-256 · 12B iv，
+     明文是 UTF-8 NFC 的 JSON。姓名是唯一口令，GCM 校验失败即姓名错误。
+     解锁后把导出的 AES 原始密钥（base64）放 sessionStorage，同标签页跨页免二次输入；
+     sessionStorage 不可用（部分 file:// 场景）时静默退化为仅内存，不抛错。 */
+  var VAULT = {
+    salt: "zGiTUHVtkHhdgOm78wkmbQ==",
+    iv: "RopWyXv8wtdc9ngs",
+    ct:
+      "6rJE4MSFedvTgod/YHxmY5XNWGB5SWmV5/tSqYCvsjcczoPoB3auYf/LQkllz1OHSrnTP4V6aJHC7G7MJl/Qj42LuXMTN1z39nhLItuUG/87JZTFsPkeMP/yuqlkGp0rYD+Uk9FJrD02h+vU1ndS9PD97pV2LP5Argc=",
+    iterations: 210000,
+    store: "sc-vault-key",
+    stagger: 55,
+    typeMs: 18
+  };
+
+  var LOCKED_LABEL = {
+    wechat: "微信（需解锁）",
+    qq: "QQ（需解锁）",
+    email: "邮箱（需解锁）",
+    tg: "Telegram（需解锁）",
+    linuxdo: "linux.do（需解锁）"
+  };
+
+  var vstate = { unlocked: false, data: null, map: null, busy: false, panel: null, lastFocus: null };
+
+  function vaultSubtle() {
+    return window.crypto && window.crypto.subtle ? window.crypto.subtle : null;
+  }
+
+  function vaultB64dec(b64) {
+    var bin = window.atob(b64);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function vaultB64enc(bytes) {
+    var out = "";
+    var chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      out += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return window.btoa(out);
+  }
+
+  function vaultDerive(pass) {
+    var sub = vaultSubtle();
+    var enc = new TextEncoder();
+    return sub
+      .importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveKey"])
+      .then(function (base) {
+        return sub.deriveKey(
+          {
+            name: "PBKDF2",
+            salt: vaultB64dec(VAULT.salt),
+            iterations: VAULT.iterations,
+            hash: "SHA-256"
           },
-          function () {
-            if (legacyCopy(text)) {
-              copied(btn, text);
-            } else {
-              failed(btn, text);
-            }
-          }
+          base,
+          { name: "AES-GCM", length: 256 },
+          true,
+          ["decrypt"]
         );
-      } else if (legacyCopy(text)) {
-        copied(btn, text);
-      } else {
-        failed(btn, text);
+      });
+  }
+
+  function vaultDecrypt(key) {
+    return vaultSubtle()
+      .decrypt({ name: "AES-GCM", iv: vaultB64dec(VAULT.iv) }, key, vaultB64dec(VAULT.ct))
+      .then(function (buf) {
+        return JSON.parse(new TextDecoder().decode(buf));
+      });
+  }
+
+  /* 解密结果 → 展示模型。tg 的展示值补 @，跳转链接由字段现拼，源码里没有明文。 */
+  function vaultMap(d) {
+    var s = function (v) {
+      return v == null ? "" : String(v);
+    };
+    return {
+      wechat: { name: "微信", value: s(d.wechat), copy: s(d.wechat), label: "微信号" },
+      qq: {
+        name: "QQ",
+        value: s(d.qq),
+        copy: s(d.qq),
+        label: "QQ 号",
+        href: "https://wpa.qq.com/msgrd?v=3&uin=" + encodeURIComponent(s(d.qq)) + "&site=qq&menu=yes"
+      },
+      email: {
+        name: "邮箱",
+        value: s(d.email),
+        copy: s(d.email),
+        label: "邮箱",
+        href: "mailto:" + s(d.email)
+      },
+      tg: {
+        name: "Telegram",
+        value: "@" + s(d.tg),
+        copy: "@" + s(d.tg),
+        label: "Telegram 号",
+        href: "https://t.me/" + encodeURIComponent(s(d.tg))
+      },
+      linuxdo: {
+        name: "linux.do",
+        value: s(d.linuxdo),
+        copy: s(d.linuxdo),
+        label: "linux.do 用户名",
+        href: "https://linux.do/u/" + encodeURIComponent(s(d.linuxdo).toLowerCase())
+      }
+    };
+  }
+
+  function setMsg(scope, text, isErr) {
+    var msg = scope ? scope.querySelector("[data-vault-msg]") : null;
+    if (!msg) return;
+    msg.textContent = text || "";
+    if (isErr) msg.setAttribute("data-tone", "err");
+    else msg.removeAttribute("data-tone");
+  }
+
+  function setBusy(scope, busy) {
+    var btn = scope ? scope.querySelector("[data-vault-submit]") : null;
+    if (!btn) return;
+    btn.disabled = !!busy;
+    btn.textContent = busy ? "解密中…" : "解锁";
+  }
+
+  function shake(scope) {
+    if (!scope || isReduced()) return;
+    scope.classList.remove("is-shake");
+    void scope.offsetWidth;
+    scope.classList.add("is-shake");
+    setTimeout(function () {
+      scope.classList.remove("is-shake");
+    }, 220);
+  }
+
+  /* 防连点：200ms 内按钮保持 disabled */
+  function cooldown(scope) {
+    var btn = scope ? scope.querySelector("[data-vault-submit]") : null;
+    if (!btn) return;
+    btn.disabled = true;
+    setTimeout(function () {
+      btn.disabled = false;
+      btn.textContent = "解锁";
+    }, 200);
+  }
+
+  /* 逐字填充（prefers-reduced-motion 下直接写满） */
+  function typeValue(el, text, instant) {
+    if (!el) return;
+    if (instant || isReduced()) {
+      el.textContent = text;
+      return;
+    }
+    var i = 0;
+    el.textContent = "";
+    (function step() {
+      i += 1;
+      el.textContent = text.slice(0, i);
+      if (i < text.length) setTimeout(step, VAULT.typeMs);
+    })();
+  }
+
+  function revealCards(instant, after) {
+    var grid = $("[data-vault-grid]");
+    var cards = $$("[data-vault-card]");
+    if (!cards.length) {
+      if (after) after();
+      return;
+    }
+    if (grid) grid.hidden = false;
+    var slow = !instant && !isReduced();
+    cards.forEach(function (card, i) {
+      var item = vstate.map ? vstate.map[card.getAttribute("data-vault-card")] : null;
+      var value = card.querySelector(".contact-card__value");
+      card.hidden = false;
+      card.classList.remove("is-in");
+      if (!slow) {
+        card.style.animationDelay = "";
+        card.classList.add("is-in");
+        if (value && item) value.textContent = item.value;
+        return;
+      }
+      var delay = i * VAULT.stagger;
+      card.style.animationDelay = delay + "ms";
+      card.classList.add("is-in");
+      setTimeout(function () {
+        typeValue(value, item ? item.value : "", false);
+      }, delay + 80);
+    });
+    if (after) {
+      var wait = slow ? (cards.length - 1) * VAULT.stagger + 260 : 0;
+      setTimeout(after, wait);
+    }
+  }
+
+  function paintUnlocked(instant, after) {
+    var map = vstate.map || {};
+    $$("[data-vault-card]").forEach(function (card) {
+      var item = map[card.getAttribute("data-vault-card")];
+      if (!item) return;
+      var copy = card.querySelector("[data-vault-copy]");
+      if (copy) {
+        copy.setAttribute("data-copy", item.copy);
+        copy.setAttribute("data-copy-name", item.label);
+        copy.setAttribute("aria-label", "复制" + item.label + " " + item.value);
+      }
+      var link = card.querySelector("[data-vault-href]");
+      if (link && item.href) {
+        link.setAttribute("href", item.href);
+        link.setAttribute("aria-label", item.name + " " + item.value);
       }
     });
+    $$("[data-vault-pill],[data-vault-social]").forEach(function (el) {
+      var key = el.getAttribute("data-vault-pill") || el.getAttribute("data-vault-social");
+      var item = map[key];
+      if (!item) return;
+      el.classList.remove("is-locked");
+      el.setAttribute(
+        "aria-label",
+        item.name + " " + item.value + (key === "wechat" ? "（点击复制）" : "（点击打开）")
+      );
+    });
+    var relock = $("[data-vault-lock]");
+    if (relock) relock.hidden = false;
+
+    var inline = $("[data-vault-inline]");
+    if (!inline) {
+      revealCards(instant, after);
+      return;
+    }
+    if (instant) {
+      inline.hidden = true;
+      inline.classList.remove("is-out");
+      inline.style.height = "";
+      revealCards(true, after);
+      return;
+    }
+    collapseInline(function () {
+      revealCards(false, after);
+    });
+  }
+
+  function collapseInline(done) {
+    var inline = $("[data-vault-inline]");
+    if (!inline) {
+      if (done) done();
+      return;
+    }
+    if (isReduced()) {
+      inline.hidden = true;
+      if (done) done();
+      return;
+    }
+    var h = inline.offsetHeight;
+    inline.style.height = h + "px";
+    void inline.offsetHeight;
+    inline.classList.add("is-out");
+    inline.style.height = "0px";
+    setTimeout(function () {
+      inline.hidden = true;
+      inline.classList.remove("is-out");
+      inline.style.height = "";
+      if (done) done();
+    }, 280);
+  }
+
+  function paintLocked() {
+    vstate.unlocked = false;
+    vstate.data = null;
+    vstate.map = null;
+    $$("[data-vault-card]").forEach(function (card) {
+      card.hidden = true;
+      card.classList.remove("is-in");
+      card.style.animationDelay = "";
+      var value = card.querySelector(".contact-card__value");
+      if (value) value.textContent = "";
+      var copy = card.querySelector("[data-vault-copy]");
+      if (copy) {
+        copy.removeAttribute("data-copy");
+        copy.removeAttribute("data-copy-name");
+        copy.removeAttribute("aria-label");
+      }
+      var link = card.querySelector("[data-vault-href]");
+      if (link) {
+        link.removeAttribute("href");
+        link.removeAttribute("aria-label");
+      }
+    });
+    var grid = $("[data-vault-grid]");
+    if (grid) grid.hidden = true;
+    var inline = $("[data-vault-inline]");
+    if (inline) {
+      inline.hidden = false;
+      inline.classList.remove("is-out");
+      inline.style.height = "";
+      var input = $("[data-vault-input]", inline);
+      if (input) input.value = "";
+      setMsg(inline, "", false);
+    }
+    var relock = $("[data-vault-lock]");
+    if (relock) relock.hidden = true;
+    $$("[data-vault-pill],[data-vault-social]").forEach(function (el) {
+      var key = el.getAttribute("data-vault-pill") || el.getAttribute("data-vault-social");
+      el.classList.add("is-locked");
+      el.setAttribute("aria-label", LOCKED_LABEL[key] || "联系方式（需解锁）");
+    });
+  }
+
+  function persistKey(key) {
+    var sub = vaultSubtle();
+    if (!sub || !sub.exportKey) return;
+    try {
+      sub.exportKey("raw", key).then(
+        function (raw) {
+          try {
+            sessionStorage.setItem(VAULT.store, vaultB64enc(new Uint8Array(raw)));
+          } catch (e) {}
+        },
+        function () {}
+      );
+    } catch (e) {}
+  }
+
+  function vaultUnlock(pass, scope) {
+    if (vstate.busy) return;
+    if (!vaultSubtle()) {
+      setMsg(scope, "当前环境没有 WebCrypto，无法解密（请用本地 http 打开）", true);
+      return;
+    }
+    vstate.busy = true;
+    setBusy(scope, true);
+    setMsg(scope, "正在解密…", false);
+    vaultDerive(pass).then(
+      function (key) {
+        vaultDecrypt(key).then(
+          function (data) {
+            vstate.unlocked = true;
+            vstate.data = data;
+            vstate.map = vaultMap(data);
+            vstate.busy = false;
+            setBusy(scope, false);
+            setMsg(scope, "已解锁", false);
+            persistKey(key);
+            closePanel();
+            paintUnlocked(false, function () {
+              var first = $(".contact-card [data-copy]");
+              if (first) first.focus({ preventScroll: true });
+            });
+          },
+          function () {
+            vstate.busy = false;
+            setBusy(scope, false);
+            setMsg(scope, "姓名不对，再想想", true);
+            shake(scope);
+            cooldown(scope);
+          }
+        );
+      },
+      function () {
+        vstate.busy = false;
+        setBusy(scope, false);
+        setMsg(scope, "解密失败，稍后重试", true);
+        cooldown(scope);
+      }
+    );
+  }
+
+  function vaultRestore() {
+    var raw = null;
+    try {
+      raw = sessionStorage.getItem(VAULT.store);
+    } catch (e) {
+      raw = null;
+    }
+    if (!raw) return;
+    var sub = vaultSubtle();
+    if (!sub) return;
+    sub
+      .importKey("raw", vaultB64dec(raw), { name: "AES-GCM" }, false, ["decrypt"])
+      .then(function (key) {
+        return vaultDecrypt(key).then(function (data) {
+          vstate.unlocked = true;
+          vstate.data = data;
+          vstate.map = vaultMap(data);
+          paintUnlocked(true, null);
+        });
+      })
+      .catch(function () {
+        try {
+          sessionStorage.removeItem(VAULT.store);
+        } catch (e) {}
+      });
+  }
+
+  function panelInner() {
+    return (
+      '<div class="vault__top">' +
+      '<span class="vault__badge" aria-hidden="true">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="4.5" y="10.5" width="15" height="10" rx="3"></rect>' +
+      '<path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"></path>' +
+      '<circle cx="12" cy="15.5" r="1.3"></circle>' +
+      "</svg></span>" +
+      '<div class="vault__head">' +
+      '<h3 class="vault__title" id="vault-pop-title">联系方式已加密</h3>' +
+      '<p class="vault__hint">输入我的姓名后解锁</p>' +
+      "</div></div>" +
+      '<form class="vault__form" data-vault-form novalidate>' +
+      '<label class="vault__label" for="vault-pop-name">姓名</label>' +
+      '<div class="vault__row">' +
+      '<input class="vault__input" id="vault-pop-name" name="vault-name" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="go" data-vault-input>' +
+      '<button class="vault__submit" type="submit" data-vault-submit>解锁</button>' +
+      "</div>" +
+      '<p class="vault__msg" role="status" aria-live="polite" data-vault-msg></p>' +
+      "</form>"
+    );
+  }
+
+  function ensurePanel() {
+    if (vstate.panel) return vstate.panel;
+    var wrap = doc.createElement("div");
+    wrap.className = "vault-pop";
+    wrap.hidden = true;
+    wrap.innerHTML =
+      '<div class="vault-pop__scrim" data-vault-close></div>' +
+      '<div class="vault-pop__panel" role="dialog" aria-modal="true" aria-labelledby="vault-pop-title">' +
+      '<button class="vault-pop__x" type="button" data-vault-close aria-label="关闭解锁面板">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>' +
+      "</button>" +
+      panelInner() +
+      "</div>";
+    doc.body.appendChild(wrap);
+    vstate.panel = wrap;
+    return wrap;
+  }
+
+  function openPanel(trigger) {
+    if (vstate.unlocked) return;
+    var inline = $("[data-vault-inline]");
+    if (inline) {
+      try {
+        inline.scrollIntoView({
+          block: "center",
+          behavior: isReduced() ? "auto" : "smooth"
+        });
+      } catch (e) {}
+      var box = $("[data-vault-input]", inline);
+      if (box) {
+        setTimeout(function () {
+          box.focus({ preventScroll: true });
+        }, 160);
+      }
+      return;
+    }
+    var panel = ensurePanel();
+    vstate.lastFocus = trigger || doc.activeElement;
+    panel.hidden = false;
+    doc.body.style.overflow = "hidden";
+    requestAnimationFrame(function () {
+      panel.classList.add("is-open");
+    });
+    setTimeout(function () {
+      var input = $("[data-vault-input]", panel);
+      if (input) input.focus();
+    }, 40);
+  }
+
+  function closePanel() {
+    var panel = vstate.panel;
+    if (!panel || panel.hidden) return;
+    panel.hidden = true;
+    panel.classList.remove("is-open");
+    doc.body.style.overflow = "";
+    var back = vstate.lastFocus;
+    vstate.lastFocus = null;
+    if (back && back.focus) back.focus({ preventScroll: true });
+  }
+
+  function vaultLock() {
+    try {
+      sessionStorage.removeItem(VAULT.store);
+    } catch (e) {}
+    paintLocked();
+    var inline = $("[data-vault-inline]");
+    var input = inline ? $("[data-vault-input]", inline) : null;
+    if (input) input.focus({ preventScroll: true });
+    showToast("已锁定联系方式");
+  }
+
+  function initVault() {
+    if (
+      !$("[data-vault-inline]") &&
+      !$("[data-vault-pill]") &&
+      !$("[data-vault-social]") &&
+      !$("[data-vault-card]")
+    ) {
+      return;
+    }
+    paintLocked();
+
+    doc.addEventListener("submit", function (e) {
+      var form = e.target.closest ? e.target.closest("[data-vault-form]") : null;
+      if (!form) return;
+      e.preventDefault();
+      var scope = form.closest("[data-vault-inline],.vault-pop__panel") || doc.body;
+      var input = $("[data-vault-input]", form);
+      var value = input ? String(input.value) : "";
+      if (value.normalize) value = value.normalize("NFC");
+      value = value.trim();
+      if (!value) {
+        setMsg(scope, "先输入姓名", true);
+        shake(scope);
+        cooldown(scope);
+        return;
+      }
+      vaultUnlock(value, scope);
+    });
+
+    doc.addEventListener("click", function (e) {
+      if (!e.target.closest) return;
+      var el = e.target.closest(
+        "[data-vault-pill],[data-vault-social],[data-vault-close],[data-vault-lock]"
+      );
+      if (!el) return;
+      if (el.hasAttribute("data-vault-close")) {
+        e.preventDefault();
+        closePanel();
+        return;
+      }
+      if (el.hasAttribute("data-vault-lock")) {
+        e.preventDefault();
+        vaultLock();
+        return;
+      }
+      e.preventDefault();
+      if (!vstate.unlocked) {
+        openPanel(el);
+        return;
+      }
+      var key = el.getAttribute("data-vault-pill") || el.getAttribute("data-vault-social");
+      var item = vstate.map && vstate.map[key];
+      if (!item) return;
+      if (key === "wechat") {
+        copyText(el, item.copy, item.label);
+        return;
+      }
+      if (key === "email") {
+        window.location.href = item.href;
+        return;
+      }
+      if (item.href) window.open(item.href, "_blank", "noopener");
+    });
+
+    doc.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && vstate.panel && !vstate.panel.hidden) {
+        e.preventDefault();
+        closePanel();
+      }
+    });
+
+    vaultRestore();
   }
 
   /* ------------------------------------------------------------ 搜索 -- */
@@ -1050,6 +1612,7 @@
     initCopy();
     initBoot();
     initContacts();
+    initVault();
     initSearch();
     initDrawer();
     initFilters();

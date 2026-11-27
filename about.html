@@ -181,65 +181,86 @@
     </section>
 
     <section class="block" aria-labelledby="contact-title">
-      <div class="block__title"><h2 id="contact-title">联系方式</h2><span>CONTACT</span></div>
-      <ul class="contact-grid">
-        <li class="contact-card glass--flat">
+      <div class="block__title">
+        <h2 id="contact-title">联系方式</h2>
+        <span>CONTACT</span>
+        <button type="button" class="vault__relock" data-vault-lock hidden>锁定</button>
+      </div>
+      <div class="vault glass--flat" data-vault-inline>
+        <div class="vault__top">
+          <span class="vault__badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="3"></rect><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"></path><circle cx="12" cy="15.5" r="1.3"></circle></svg></span>
+          <div class="vault__head">
+            <h3 class="vault__title">联系方式已加密</h3>
+            <p class="vault__hint">输入我的姓名后解锁</p>
+          </div>
+        </div>
+        <form class="vault__form" data-vault-form novalidate>
+          <label class="vault__label" for="vault-name">姓名</label>
+          <div class="vault__row">
+            <input class="vault__input" id="vault-name" name="vault-name" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="go" data-vault-input>
+            <button class="vault__submit" type="submit" data-vault-submit>解锁</button>
+          </div>
+          <p class="vault__msg" role="status" aria-live="polite" data-vault-msg></p>
+        </form>
+      </div>
+      <ul class="contact-grid" data-vault-grid hidden>
+        <li class="contact-card glass--flat" data-vault-card="wechat" hidden>
           <span class="contact-card__sheen" aria-hidden="true"></span>
           <span class="contact-card__icon" aria-hidden="true"><svg class="ic ic--md" aria-hidden="true"><use href="#ic-wechat"/></svg></span>
           <span class="contact-card__text">
             <span class="contact-card__name">微信</span>
-            <span class="contact-card__value">lynx325577</span>
+            <span class="contact-card__value"></span>
           </span>
           <span class="contact-card__acts">
-            <button type="button" class="contact-card__act" data-copy="lynx325577" data-copy-name="微信号" aria-label="复制微信号 lynx325577">复制</button>
+            <button type="button" class="contact-card__act" data-vault-copy="wechat">复制</button>
           </span>
         </li>
-        <li class="contact-card glass--flat">
+        <li class="contact-card glass--flat" data-vault-card="qq" hidden>
           <span class="contact-card__sheen" aria-hidden="true"></span>
           <span class="contact-card__icon" aria-hidden="true"><svg class="ic ic--md" aria-hidden="true"><use href="#ic-qq"/></svg></span>
           <span class="contact-card__text">
             <span class="contact-card__name">QQ</span>
-            <span class="contact-card__value">3255774340</span>
+            <span class="contact-card__value"></span>
           </span>
           <span class="contact-card__acts">
-            <button type="button" class="contact-card__act" data-copy="3255774340" data-copy-name="QQ 号" aria-label="复制 QQ 号 3255774340">复制</button>
-            <a class="contact-card__act" href="https://wpa.qq.com/msgrd?v=3&amp;uin=3255774340&amp;site=qq&amp;menu=yes" target="_blank" rel="noopener" aria-label="QQ 3255774340">聊天</a>
+            <button type="button" class="contact-card__act" data-vault-copy="qq">复制</button>
+            <a class="contact-card__act" data-vault-href="qq" target="_blank" rel="noopener">聊天</a>
           </span>
         </li>
-        <li class="contact-card glass--flat">
+        <li class="contact-card glass--flat" data-vault-card="email" hidden>
           <span class="contact-card__sheen" aria-hidden="true"></span>
           <span class="contact-card__icon" aria-hidden="true"><svg class="ic ic--md" aria-hidden="true"><use href="#ic-mail"/></svg></span>
           <span class="contact-card__text">
             <span class="contact-card__name">邮箱</span>
-            <span class="contact-card__value">CS@lynx.us.kg</span>
+            <span class="contact-card__value"></span>
           </span>
           <span class="contact-card__acts">
-            <button type="button" class="contact-card__act" data-copy="CS@lynx.us.kg" data-copy-name="邮箱" aria-label="复制邮箱 CS@lynx.us.kg">复制</button>
-            <a class="contact-card__act" href="mailto:CS@lynx.us.kg" aria-label="邮箱 CS@lynx.us.kg">写信</a>
+            <button type="button" class="contact-card__act" data-vault-copy="email">复制</button>
+            <a class="contact-card__act" data-vault-href="email" target="_blank" rel="noopener">写信</a>
           </span>
         </li>
-        <li class="contact-card glass--flat">
+        <li class="contact-card glass--flat" data-vault-card="tg" hidden>
           <span class="contact-card__sheen" aria-hidden="true"></span>
           <span class="contact-card__icon" aria-hidden="true"><svg class="ic ic--md" aria-hidden="true"><use href="#ic-telegram"/></svg></span>
           <span class="contact-card__text">
             <span class="contact-card__name">Telegram</span>
-            <span class="contact-card__value">@lynx9011</span>
+            <span class="contact-card__value"></span>
           </span>
           <span class="contact-card__acts">
-            <button type="button" class="contact-card__act" data-copy="@lynx9011" data-copy-name="Telegram 号" aria-label="复制 Telegram 号 @lynx9011">复制</button>
-            <a class="contact-card__act" href="https://t.me/lynx9011" target="_blank" rel="noopener" aria-label="Telegram @lynx9011">打开</a>
+            <button type="button" class="contact-card__act" data-vault-copy="tg">复制</button>
+            <a class="contact-card__act" data-vault-href="tg" target="_blank" rel="noopener">打开</a>
           </span>
         </li>
-        <li class="contact-card glass--flat">
+        <li class="contact-card glass--flat" data-vault-card="linuxdo" hidden>
           <span class="contact-card__sheen" aria-hidden="true"></span>
           <span class="contact-card__icon" aria-hidden="true"><svg class="ic ic--md" aria-hidden="true"><use href="#ic-forum"/></svg></span>
           <span class="contact-card__text">
             <span class="contact-card__name">linux.do</span>
-            <span class="contact-card__value">SinleyCooper</span>
+            <span class="contact-card__value"></span>
           </span>
           <span class="contact-card__acts">
-            <button type="button" class="contact-card__act" data-copy="SinleyCooper" data-copy-name="linux.do 用户名" aria-label="复制 linux.do 用户名 SinleyCooper">复制</button>
-            <a class="contact-card__act" href="https://linux.do/u/sinleycooper" target="_blank" rel="noopener" aria-label="linux.do SinleyCooper">主页</a>
+            <button type="button" class="contact-card__act" data-vault-copy="linuxdo">复制</button>
+            <a class="contact-card__act" data-vault-href="linuxdo" target="_blank" rel="noopener">主页</a>
           </span>
         </li>
       </ul>
@@ -267,11 +288,11 @@
       <span>纯静态 · 零外部请求</span>
     </div>
     <div class="footer-card__social" role="group" aria-label="联系方式">
-      <button type="button" data-copy="lynx325577" data-copy-name="微信号" aria-label="复制微信号 lynx325577"><svg class="ic" aria-hidden="true"><use href="#ic-wechat"/></svg></button>
-      <a href="https://wpa.qq.com/msgrd?v=3&amp;uin=3255774340&amp;site=qq&amp;menu=yes" target="_blank" rel="noopener" aria-label="QQ 3255774340"><svg class="ic" aria-hidden="true"><use href="#ic-qq"/></svg></a>
-      <a href="mailto:CS@lynx.us.kg" aria-label="邮箱 CS@lynx.us.kg"><svg class="ic" aria-hidden="true"><use href="#ic-mail"/></svg></a>
-      <a href="https://t.me/lynx9011" target="_blank" rel="noopener" aria-label="Telegram @lynx9011"><svg class="ic" aria-hidden="true"><use href="#ic-telegram"/></svg></a>
-      <a href="https://linux.do/u/sinleycooper" target="_blank" rel="noopener" aria-label="linux.do SinleyCooper"><svg class="ic" aria-hidden="true"><use href="#ic-forum"/></svg></a>
+      <button type="button" class="is-locked" data-vault-social="wechat" aria-label="微信（需解锁）"><svg class="ic" aria-hidden="true"><use href="#ic-wechat"/></svg></button>
+      <button type="button" class="is-locked" data-vault-social="qq" aria-label="QQ（需解锁）"><svg class="ic" aria-hidden="true"><use href="#ic-qq"/></svg></button>
+      <button type="button" class="is-locked" data-vault-social="email" aria-label="邮箱（需解锁）"><svg class="ic" aria-hidden="true"><use href="#ic-mail"/></svg></button>
+      <button type="button" class="is-locked" data-vault-social="tg" aria-label="Telegram（需解锁）"><svg class="ic" aria-hidden="true"><use href="#ic-telegram"/></svg></button>
+      <button type="button" class="is-locked" data-vault-social="linuxdo" aria-label="linux.do（需解锁）"><svg class="ic" aria-hidden="true"><use href="#ic-forum"/></svg></button>
     </div>
   </div>
 </footer>

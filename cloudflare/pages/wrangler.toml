@@ -1,0 +1,19 @@
+# cloudflare/pages/wrangler.toml — Pages 项目模板（可选文件）
+#
+# 什么时候用：想把 Pages 项目当代码管理（wrangler pages deploy / CI 调 wrangler）时，把本文件
+# 复制到**站点仓库根目录**再改。若直接用 Dashboard 的 Git 集成（推荐路径）建 Pages 项目，
+# 这份文件可以不建：构建命令留空、输出目录写 `/`，Functions 会自动识别仓库根的 functions/。
+#
+# 注意：pages_build_output_dir 指向当前目录（静态站就是仓库根，产物已提交）；
+# 建了这份文件后，Dashboard 的构建输出目录要以它为准，别再另填一份防止冲突。
+
+name = "blog"
+pages_build_output_dir = "."
+compatibility_date = "2025-11-01"
+
+# Functions 运行时环境变量不写在这里（会进版本库）：
+#   线上 → Dashboard → Settings → Environment variables / `wrangler pages secret put`
+#   本地 → 复制 cloudflare/pages/.dev.vars.example 为 .dev.vars
+# 需要 Cloudflare Email Service 绑定（没有 RESEND_API_KEY 时的发信回退）时再加：
+# [[send_email]]
+# name = "EMAIL"

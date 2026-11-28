@@ -559,10 +559,20 @@
   }
 
   /* ------------------------------------------------------ 联系方式复制 -- */
-  /* 单一委托：任意 [data-copy] 按钮 → 复制其值（值由保险箱解锁后写入）。 */
+  /* 两个委托：任意 [data-copy] 按钮 → 复制其值（值由保险箱解锁后写入）；
+     [data-copy-public] 按钮 → 复制公开联系方式的字面值（值在 PUBLIC_CONTACT）。
+     两套 data 属性刻意分开，公开值不经过保险箱、也不写进 data-copy。 */
   function initContacts() {
     doc.addEventListener("click", function (e) {
-      var btn = e.target.closest ? e.target.closest("[data-copy]") : null;
+      if (!e.target.closest) return;
+      var pub = e.target.closest("[data-copy-public]");
+      if (pub) {
+        e.preventDefault();
+        var item = PUBLIC_CONTACT[pub.getAttribute("data-copy-public")];
+        if (item) copyText(pub, item.value, item.label);
+        return;
+      }
+      var btn = e.target.closest("[data-copy]");
       if (!btn) return;
       e.preventDefault();
       copyText(
@@ -574,17 +584,24 @@
   }
 
   /* ---------------------------------------------------- 联系方式保险箱 -- */
-  /* 联系方式的值只在解密后的内存里出现，页面 / 样式 / 文档里只剩下面这个密文对象：
-     PBKDF2-SHA256 · 210000 次 · 16B salt → AES-GCM-256 · 12B iv，
-     明文是 UTF-8 NFC 的 JSON。姓名是唯一口令，GCM 校验失败即姓名错误。
+  /* 邮箱是公开联系方式，值直接写在 HTML 上（about 公开卡 / 首页胶囊 / 页脚图标），
+     不进密文；这里只保留它的复制文本，供 data-copy-public="email" 用。 */
+  var PUBLIC_CONTACT = {
+    email: { value: "CS@lynx.us.kg", label: "邮箱" }
+  };
+
+  /* 其余 4 个渠道的值只在解密后的内存里出现，页面 / 样式 / 文档里只剩下面这个密文对象：
+     PBKDF2-SHA256 · 600000 次 · 16B salt → AES-GCM-256 · 12B iv，
+     明文是 UTF-8 NFC 的 JSON（只有 wechat/qq/tg/linuxdo 四个键，不含 email）。
+     姓名是唯一口令，GCM 校验失败即姓名错误。
      解锁后把导出的 AES 原始密钥（base64）放 sessionStorage，同标签页跨页免二次输入；
      sessionStorage 不可用（部分 file:// 场景）时静默退化为仅内存，不抛错。 */
   var VAULT = {
-    salt: "zGiTUHVtkHhdgOm78wkmbQ==",
-    iv: "RopWyXv8wtdc9ngs",
+    salt: "YGDla/CfdIS9Pet14HAMsA==",
+    iv: "cUyyBJwoWiDObN/Y",
     ct:
-      "6rJE4MSFedvTgod/YHxmY5XNWGB5SWmV5/tSqYCvsjcczoPoB3auYf/LQkllz1OHSrnTP4V6aJHC7G7MJl/Qj42LuXMTN1z39nhLItuUG/87JZTFsPkeMP/yuqlkGp0rYD+Uk9FJrD02h+vU1ndS9PD97pV2LP5Argc=",
-    iterations: 210000,
+      "OVTr0qnGG7yejJ0+K1ht7v6HLk4Q0TmRwfiyoVJy9IKC6K5Od8Ow6Cx49OsUOCgV7j/J3+54O83Kcx47j33/SxzjHLNQW00VejNklqVqTEdLM75fKYrECT61+lio9oXLr7I=",
+    iterations: 600000,
     store: "sc-vault-key",
     stagger: 55,
     typeMs: 18
@@ -593,7 +610,6 @@
   var LOCKED_LABEL = {
     wechat: "微信（需解锁）",
     qq: "QQ（需解锁）",
-    email: "邮箱（需解锁）",
     tg: "Telegram（需解锁）",
     linuxdo: "linux.do（需解锁）"
   };
@@ -662,13 +678,6 @@
         copy: s(d.qq),
         label: "QQ 号",
         href: "https://wpa.qq.com/msgrd?v=3&uin=" + encodeURIComponent(s(d.qq)) + "&site=qq&menu=yes"
-      },
-      email: {
-        name: "邮箱",
-        value: s(d.email),
-        copy: s(d.email),
-        label: "邮箱",
-        href: "mailto:" + s(d.email)
       },
       tg: {
         name: "Telegram",
@@ -1121,10 +1130,6 @@
       if (!item) return;
       if (key === "wechat") {
         copyText(el, item.copy, item.label);
-        return;
-      }
-      if (key === "email") {
-        window.location.href = item.href;
         return;
       }
       if (item.href) window.open(item.href, "_blank", "noopener");

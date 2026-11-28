@@ -31,17 +31,18 @@ blog/
 ├── post-http2.html            HTTP/2 multiplexing 到底解决了什么
 ├── post-ios-glass.html        把 Liquid Glass 做进网页：折射、模糊与性能预算
 ├── about.html                 关于：技能矩阵 / 时间线 2021→2026 / #resume 简历 / 联系方式
-├── contact.html               留言：表单（Formspree；迁 CF Pages 用 functions/api/contact.js）
+├── contact.html               留言：表单（同源 api/contact；静态托管下自动降级邮件）
 ├── sw.js                      Service Worker（版本号由 tools/build.mjs 注入）
 ├── .nojekyll                  GitHub Pages 上关掉 Jekyll 处理
 ├── README.md
 ├── tools/build.mjs            一条命令重建 min 产物 / 头像变体 / SW 版本，并打印体积
-├── functions/api/contact.js   Pages Function（仅 Cloudflare Pages 生效，GitHub Pages 上不跑）
+├── functions/api/contact.js   Pages Function（CF Pages 上生效；静态托管下 404 → 前端邮件兜底）
+├── cloudflare/                部署模板：waline/（Worker+D1）、pages/（wrangler + .dev.vars 示例）
 └── assets/
     ├── css/style.css          单文件设计系统（7 个 @layer）· style.min.css 为产出物
     ├── js/app.js              全部交互（主题、顶栏、搜索、抽屉、筛选、TOC、复制、进度条、SW 注册）
     ├── js/comments.js         评论区按需加载 Waline（只在 4 篇文章页引用）
-    ├── js/contact.js          留言表单校验 / 提交 / Turnstile / Formspree 降级
+    ├── js/contact.js          留言表单校验 / 提交 / Turnstile / 端点不可用降级
     ├── js/posts.js            文章索引 window.BLOG_POSTS（搜索用，4 条）
     ├── icons/                 5 个联系图标源文件（weixin / qq / mail / telegram / forum）
     └── img/                   avatar.jpg（原图，仅 og:image 用）
@@ -279,38 +280,53 @@ raw/gzip 体积表与 index 首访预算，并自带门禁：`.nojekyll` 存在�
    about 大图固定 192），尺寸仍由 CSS 控制。
 6. **配色**：只改 `@layer base` 里的 CSS 变量，别在各组件里写死颜色。
 
-## 联系方式：前端加密
+## 联系方式：邮箱公开，其余四项加密
 
-五个渠道（微信 / QQ / 邮箱 / Telegram / linux.do）的值不再以明文出现在任何 HTML、JS、CSS 里，
+**邮箱公开**：`CS@lynx.us.kg` 直接写在 HTML 上——about 区块顶部一张独立公开卡
+（`class="contact-card glass--flat is-public"`，写信 `mailto:` + 复制 `data-copy-public="email"`）、
+首页胶囊（`<a class="contact-pill" href="mailto:…">`）、8 页页脚的邮箱图标
+（`<a class="footer-card__social-link" href="mailto:…">`），以及评论区 / 留言表单的兜底文案。
+它不进密文，也不需要解锁。
+
+**其余 4 项**（微信 / QQ / Telegram / linux.do）的值不以明文出现在任何 HTML、JS、CSS 里，
 而是加密成一段密文，输入姓名才解出来。
 
-- **算法**：`PBKDF2-SHA256`，210000 次迭代，16 字节随机 salt，导出 256 位密钥；`AES-GCM` 用 12 字节
-  随机 iv 加密 UTF-8 明文（明文是 JSON）。输入姓名先 `value.trim().normalize('NFC')` 再派生密钥，
-  GCM 认证标签校验失败即判定姓名错误（不靠字符串比较）。
+- **为什么这么分**：邮箱是想被找到的公共入口（勘误、合作、陌生人提问都走它），
+  社交账号是熟人联系方式、加一道姓名门槛才合适——公开的是「找得到我」，加密的是「加得上我」。
+- **算法**：`PBKDF2-SHA256`，600000 次迭代（OWASP 对 PBKDF2-HMAC-SHA256 的建议量级），16 字节
+  随机 salt，导出 256 位密钥；`AES-GCM-256` 用 12 字节随机 iv 加密 UTF-8 明文（明文是 JSON）。
+  输入姓名先 `value.trim().normalize('NFC')` 再派生密钥，GCM 认证标签校验失败即判定姓名错误
+  （不靠字符串比较）。本轮实测（本机 Chromium + playwright，390 / 1440 两种视口各跑一遍）：
+  纯派生 + 解密 **111–128ms**，从点「解锁」到 4 张卡出现（含「解密中…」loading 与 stagger 首帧）
+  **214–337ms**，都远低于 1500ms 的降档阈值，因此迭代次数保留 600000。
 - **密文位置**：`assets/js/app.js` 顶部的 `VAULT` 常量，`salt` / `iv` / `ct` 三个 base64 字段，
-  全站唯一一份。about 卡片、首页胶囊、页脚图标都从这一份解密，不再各存一份；`data-*` 属性只放渠道
-  key（`wechat`、`qq`、`email`、`tg`、`linuxdo`），值元素初始为空，解锁后才由 JS 写入。
-- **`aria-label` 不含值**：锁定态一律「微信（需解锁）」这类写法。
+  全站唯一一份，**明文 JSON 只有 `wechat` / `qq` / `tg` / `linuxdo` 四个键，不含 email**。
+  about 的 4 张卡、首页胶囊、页脚图标都从这一份解密；`data-*` 属性只放渠道 key
+  （`wechat`、`qq`、`tg`、`linuxdo`），值元素初始为空，解锁后才由 JS 写入。
+  公开邮箱走另一套 `data-copy-public="email"`，与保险箱的 `data-copy` 不混用。
+- **`aria-label` 不含值**：锁定态一律「微信（需解锁）」这类写法；公开邮箱的 `aria-label` 才是
+  「邮箱 CS@lynx.us.kg」。
 - **解锁**：about 联系区块的玻璃卡里输入姓名 →「解锁」（回车同效）。错误：卡片抖动 150ms
   （`prefers-reduced-motion` 下不抖）+ `aria-live="polite"` 提示「姓名不对，再想想」，不清空输入，
-  按钮 disabled 200ms 防连点。正确：锁定卡淡出并收起高度，5 张 `.contact-card` 以 55ms 步进淡入、
-  值逐字填充，焦点落到第一张卡的「复制」。
+  按钮 disabled 200ms 防连点。正确：「解密中…」loading 态 → 锁定卡淡出并收起高度，
+  4 张 `.contact-card` 以 55ms 步进淡入、值逐字填充，焦点落到第一张卡的「复制」；公开邮箱卡始终可见。
 - **会话缓存**：解锁时把**导出的 AES 密钥**（raw → base64）写进 `sessionStorage` 的 `sc-vault-key`，
   同一标签页内跳其它页时 `importKey` 回来直接解密，不用二次输入；解密结果同时缓存在内存里，避免重复
   解密。`sessionStorage` 不可用（部分 `file://` 场景）时静默降级为「仅内存」，不报错、不弹提示。
-  区块右上角「锁定」按钮清除 `sessionStorage` 并回到锁定态。
-- **首页胶囊与页脚图标**：锁定时可点，点开同一个 `.vault-pop` 解锁面板（实色面板，不叠新模糊层）；
-  解锁后胶囊直接复制 / 跳转。
+  区块右上角「锁定」按钮清除 `sessionStorage` 并回到锁定态（公开邮箱卡不受影响）。
+- **首页胶囊与页脚图标**：邮箱是普通链接，点了直接开邮件客户端；其余 4 个锁定时可点，点开同一个
+  `.vault-pop` 解锁面板（实色面板，不叠新模糊层），解锁后直接复制 / 跳转。
 - **诚实说明**：这是**前端门槛**，不是服务端鉴权。密文、算法、迭代次数都在客户端，拿到 `app.js`
   的人可以离线暴力尝试；它挡住的是随手 View Source 的爬虫和人，不是有备而来的攻击者。真在意隐私，
   得把值放到服务端接口后面做鉴权。
 
 ### 改值流程
 
-1. 用同一套参数重新加密：`PBKDF2-SHA256(password, salt, 210000) → AES-GCM(iv, json)`，
-   输出 base64 的 `salt` / `iv` / `ct`；
-2. 替换 `app.js` 里的 `VAULT`；
-3. `grep -rn` 一遍确认新值没在这 7 页 html / css / js / README 里留下字面量。
+1. 用同一套参数重新加密：`PBKDF2-SHA256("陈华", salt, 600000) → AES-GCM-256(iv, json)`，
+   明文 JSON 只放 `wechat` / `qq` / `tg` / `linuxdo`，输出 base64 的 `salt` / `iv` / `ct`；
+2. 替换 `app.js` 里的 `VAULT`（`iterations` 同步改）；
+3. `grep -rn "lynx325577\|3255774340\|@lynx9011\|SinleyCooper"` 一遍，确认这 4 个值只在密文里
+   （README 记的是字段名，不含字面值）；邮箱则相反，应该能在 about / index / 页脚 / 兜底文案里搜到。
 
 ## 评论区：Waline On Worker
 
@@ -382,28 +398,23 @@ Waline Server（跑在 Cloudflare Workers + D1）**，跟本站静态托管解�
     node tools/build.mjs
     ```
 
-## 留言区：Pages Functions / Formspree 降级
+## 留言区：同源 Pages Function
 
 `contact.html` 是独立留言页（侧栏「站点」组第 5 条）。表单字段：昵称、邮箱、主题（合作/纠错/提问/其他）、
 留言（10–1000 字）、蜜罐 `company`、Turnstile 挂载点；状态区 `role="status" aria-live="polite"`。
 
-两条路径，字段完全一致：
+只有一条路径——**同源端点**：
 
-- **GitHub Pages（当前）→ Formspree**：去 <https://formspree.io> 建一个 form，把 endpoint 填进
-  `assets/js/contact.js` 的 `CONTACT_ENDPOINT`（形如 `https://formspree.io/f/__FORMSPREE_ID__`），
-  `contact.html` 里 `<form action>` 指向同一个 URL（无 JS 时浏览器原生 POST）。仍是 `__` 占位时，
-  提交不发网络请求，状态区提示「留言端点未配置」并 `console.info` 一次。免费额度有限，超了会 4xx，
-  前端会提示邮件兜底。
-- **迁 Cloudflare Pages → Pages Function**：把 `CONTACT_ENDPOINT` 改成 `"./api/contact"`，
-  同时把 `<form action>` 改掉。`functions/api/contact.js` 已写好：校验 method / Content-Length /
-  Origin / 蜜罐 / 字段长度；`env.TURNSTILE_SECRET` 存在才校验 token；发信优先 Resend HTTP API
-  （`env.RESEND_API_KEY`），没有就回退 `env.EMAIL.send({to,from,subject,text})`。
-  Pages 项目里配环境变量：`TURNSTILE_SECRET`、`RESEND_API_KEY`、`CONTACT_TO`、`CONTACT_FROM`、
-  `SITE_ORIGIN`；要回退 Cloudflare Email Service 时再绑 `EMAIL`。
-
-> `functions/api/contact.js` 在 GitHub Pages 上**不生效**（没有 Functions 运行时），纯属为迁移预留；
-> 当前线上走的是 Formspree。Turnstile 前端只在 `__TURNSTILE_SITE_KEY__` 非占位时注入脚本，
-> 占位状态零外部请求。
+- 前端 `assets/js/contact.js` 的 `CONTACT_ENDPOINT = "./api/contact"`，同时写到
+  `<form action="api/contact">`（相对路径，无 JS 时浏览器也能原生 POST）；
+- 后端 `functions/api/contact.js`：校验 method / Content-Length / Origin / 蜜罐 / 字段长度；
+  `env.TURNSTILE_SECRET` 存在才校验 token；发信优先 Resend HTTP API（`env.RESEND_API_KEY`），
+  没有就回退 `env.EMAIL.send({to,from,subject,text})`；
+- **降级**：静态托管（没有 Functions 运行时）下 `./api/contact` 返回 404 且不是 JSON，前端显示
+  「留言暂时发不出去，可以直接发邮件到 CS@lynx.us.kg」，不崩、不留空状态；控制台只 `console.info` 一次。
+- 环境变量模板见 `cloudflare/pages/.dev.vars.example`（Turnstile / Resend 缺失时的行为写在注释里）。
+- 兜底：若需要第三方转发，把 `CONTACT_ENDPOINT` 换成 Formspree 的 `https://formspree.io/f/<id>` 即可，
+  其余逻辑不用改。
 
 ## 备份与恢复
 
@@ -587,7 +598,26 @@ node overflow.js    # 7 页 × 1440/390/360 × 深/浅：横向溢出与 console
 
 ## 部署
 
-- 仓库：https://github.com/lynx-Cs/blog （**只做代码托管，不发布**：GitHub Pages 已关闭，push 不会产生线上站点）
-- 历史：早期曾部署到 Cloudflare Pages（`blog-9q3.pages.dev`），也已停用；`_headers` 是那段时期的遗留文件
-- 需要重新上线时：`gh api -X POST repos/lynx-Cs/blog/pages -f 'source[branch]=main' -f 'source[path]=/'`，或迁到 Cloudflare Pages（此时 `functions/api/contact.js` 才会生效）
-- 本地预览：`python3 -m http.server 8099`；压缩/传输测量用 `node /root/.shots/gzip-server.mjs /sdcard/work1/blog 8123`
+**现状**：没有任何线上站点。GitHub Pages 已于 2026-11-28 关闭（push 只托管代码，不发布）；
+Cloudflare Pages 未接入。`_headers` 是早期 CF Pages 时期的遗留文件，Pages 不读它。
+
+**推荐路径：Cloudflare Pages（Git 集成）+ Pages Functions**
+
+- 静态站与 `functions/api/contact.js` 同源，留言不需要任何第三方表单服务；
+- 建项目：Dashboard → Workers & Pages → Create → Pages → 连接 `lynx-Cs/blog`；
+  **构建命令留空**，**构建输出目录填 `/`**（产物已提交，不需要 CI 构建）；
+- Functions 自动生效：仓库根的 `functions/` 会被识别，`POST /api/contact` 直接可用；
+- 模板文件都在 `cloudflare/`（不参与站点构建，但会入库）：
+  - `cloudflare/pages/wrangler.toml` — 只在用 wrangler 管 Pages 项目时需要；Git 集成时可选；
+  - `cloudflare/pages/.dev.vars.example` — 本地 `wrangler pages dev` 的环境变量示例；
+  - `cloudflare/waline/wrangler.toml` + `README.md` — 评论服务端（Worker + D1）的部署清单。
+
+**必做的人工项只有 3 条**（其余照 `cloudflare/` 模板执行）：
+
+1. 登录 Cloudflare，建 Pages 项目（选上面的仓库与输出目录设置）；
+2. 建 D1 库拿 `database_id`（`npx wrangler d1 create waline`），并建一个 Turnstile 站点拿
+   site key / secret（前端 key 填进 `assets/js/comments.js` 与 `assets/js/contact.js`）；
+3. 部署 Waline 后打开 `https://comment.<你的域名>/ui` 注册首个超管，然后关公开注册、开审核与 Turnstile。
+
+改配置 / 上线后照旧提醒：去 Cloudflare Dashboard → **Caching → Purge Everything**，否则旧的
+`sw.js` 与缓存的 `*.min.*` 会继续被强缓存命中，改动看起来没生效（SW 版本号变了才会自动换）。

@@ -17,6 +17,8 @@
     --accent: #7c5cff;
     --accent-2: #4aa8ff;
     --accent-3: #34e0d0;
+    /* 页脚公开邮箱图标：深色下用 accent-2（对玻璃底 ≥8:1） */
+    --link-on-glass: #4aa8ff;
     --line: rgba(255, 255, 255, 0.10);
     --line-strong: rgba(255, 255, 255, 0.18);
 
@@ -101,6 +103,8 @@
     --accent: #5b3df5;
     --accent-2: #1a72d0;
     --accent-3: #0f9c8f;
+    /* 浅色下 accent-2 #1a72d0 对页脚玻璃底只有 4.48:1，改用更深的 #1a5fb4（≈6.2:1） */
+    --link-on-glass: #1a5fb4;
     --line: rgba(16, 19, 28, 0.10);
     --line-strong: rgba(16, 19, 28, 0.16);
     --glass-a: rgba(255, 255, 255, 0.50);
@@ -141,6 +145,7 @@
       --accent: #5b3df5;
       --accent-2: #1a72d0;
       --accent-3: #0f9c8f;
+      --link-on-glass: #1a5fb4;
     }
   }
 }
@@ -1014,6 +1019,16 @@
     color: var(--accent-2);
     background-color: color-mix(in oklab, var(--accent) 12%, transparent);
     transform: translateY(-2px);
+  }
+  /* 公开邮箱图标：别的图标要先解锁，这个直接可点，所以静止态就用 --link-on-glass
+     （深色 #4aa8ff / 浅色 #1a5fb4，对各自玻璃底 ≥6:1），hover 换成正文色。 */
+  .footer-card__social .footer-card__social-link {
+    color: var(--link-on-glass, var(--accent-2));
+  }
+  .footer-card__social .footer-card__social-link:hover,
+  .footer-card__social .footer-card__social-link:focus-visible {
+    color: var(--text);
+    background-color: color-mix(in oklab, var(--accent) 16%, transparent);
   }
 
   /* 轻量 toast：实色底、无模糊层，1.6s 自消 */
@@ -2447,6 +2462,57 @@
     border-color: color-mix(in oklab, var(--accent) 50%, transparent);
     background-color: color-mix(in oklab, var(--accent) 14%, transparent);
   }
+
+  /* 公开联系方式卡：邮件是唯一明文渠道，用一圈 accent 描边 + 角标区别于
+     加密卡，不加重阴影、不加新模糊层。宽度跟 1 列网格一致，不溢出 390。 */
+  .contact-public {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 var(--sp2);
+    max-width: 100%;
+  }
+  .contact-card.is-public {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    border: 1px solid color-mix(in oklab, var(--accent) 30%, var(--glass-border));
+    background-image: linear-gradient(
+      120deg,
+      color-mix(in oklab, var(--accent) 10%, transparent),
+      transparent 62%
+    );
+  }
+  .contact-card.is-public .contact-card__icon {
+    color: var(--accent-2);
+    border-color: color-mix(in oklab, var(--accent) 40%, transparent);
+    background-color: color-mix(in oklab, var(--accent) 16%, transparent);
+  }
+  /* 公开值直接可读：正文色 + 等宽，深浅两套都在 12:1 / 16:1 以上 */
+  .contact-card.is-public .contact-card__value {
+    color: var(--text);
+    font-size: 13px;
+  }
+  .contact-card__tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border: 1px solid color-mix(in oklab, var(--accent) 42%, transparent);
+    border-radius: var(--pill);
+    color: var(--accent-2);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0.04em;
+    vertical-align: 1px;
+  }
+  .contact-public__note {
+    margin: 0;
+    padding: 0 4px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  /* 窄屏也保持三列单行（图标 / 文本 / 操作）：把按钮挤到第二行会让公开卡比相邻
+     加密卡高一截、文本上方多出一块空白。三列收窄的具体值见文件末尾 utils 层。 */
 }
 
 /* ---------------------------------------------------------------- utils -- */
@@ -3458,6 +3524,21 @@ html[data-theme="dark"] body {
     .contact-card__act {
       min-height: 40px;
       padding: 0 10px;
+    }
+  }
+  /* 公开邮箱卡：≤420 仍走三列单行，和相邻加密卡同高（视觉上不再「高出一头」）；
+     只收窄按钮内边距，320 宽下「写信 + 复制」也能和值同排。 */
+  @media (max-width: 420px) {
+    .contact-card.is-public {
+      grid-template-columns: 34px minmax(0, 1fr) auto;
+      column-gap: 8px;
+    }
+    .contact-card.is-public .contact-card__acts {
+      gap: 4px;
+    }
+    .contact-card.is-public .contact-card__act {
+      padding: 0 8px;
+      font-size: 11.5px;
     }
   }
 }

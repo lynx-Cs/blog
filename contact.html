@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>留言 · SinleyCoooper</title>
-<meta name="description" content="给 SinleyCoooper 留言：勘误、合作、提问。表单走 Formspree，评论在文章页。">
+<meta name="description" content="给 SinleyCoooper 留言：勘误、合作、提问。表单走同源接口，评论在文章页。">
 <meta name="theme-color" content="#05060a">
 <meta name="color-scheme" content="dark light">
 <script>
@@ -124,7 +124,7 @@
     </header>
     <section class="block" aria-labelledby="note-title">
       <div class="block__title"><h2 id="note-title">写点什么</h2><span>Message</span></div>
-      <form class="note-form glass--strong" data-contact-form action="https://formspree.io/f/__FORMSPREE_ID__" method="post" novalidate>
+      <form class="note-form glass--strong" data-contact-form action="api/contact" method="post" novalidate>
         <div class="note-form__row">
           <label class="note-field">
             <span class="note-field__label">昵称 <em class="note-field__req" aria-hidden="true">*</em></span>
@@ -160,7 +160,7 @@
           <p class="note-form__status" role="status" aria-live="polite" data-contact-status>留言会先审核，公开页面只显示昵称与内容。</p>
         </div>
       </form>
-      <p class="note-form__alt">不想填表：到<a href="about.html">「关于」页</a>解锁联系方式后发邮件。</p>
+      <p class="note-form__alt">不想填表：也可以直接发邮件到 <a href="mailto:CS@lynx.us.kg">CS@lynx.us.kg</a>。</p>
     </section>
     </main>
   </div>
@@ -190,7 +190,7 @@
     <div class="footer-card__social" role="group" aria-label="联系方式">
       <button type="button" class="is-locked" data-vault-social="wechat" aria-label="微信（需解锁）"><svg class="ic" aria-hidden="true"><use href="#ic-wechat"/></svg></button>
       <button type="button" class="is-locked" data-vault-social="qq" aria-label="QQ（需解锁）"><svg class="ic" aria-hidden="true"><use href="#ic-qq"/></svg></button>
-      <button type="button" class="is-locked" data-vault-social="email" aria-label="邮箱（需解锁）"><svg class="ic" aria-hidden="true"><use href="#ic-mail"/></svg></button>
+      <a class="footer-card__social-link" href="mailto:CS@lynx.us.kg" aria-label="邮箱 CS@lynx.us.kg"><svg class="ic" aria-hidden="true"><use href="#ic-mail"/></svg></a>
       <button type="button" class="is-locked" data-vault-social="tg" aria-label="Telegram（需解锁）"><svg class="ic" aria-hidden="true"><use href="#ic-telegram"/></svg></button>
       <button type="button" class="is-locked" data-vault-social="linuxdo" aria-label="linux.do（需解锁）"><svg class="ic" aria-hidden="true"><use href="#ic-forum"/></svg></button>
     </div>

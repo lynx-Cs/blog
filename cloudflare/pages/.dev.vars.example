@@ -1,0 +1,28 @@
+# cloudflare/pages/.dev.vars.example
+#
+# 本地跑 Pages Functions（wrangler pages dev）用：复制成 .dev.vars 再填值。
+# .dev.vars 是本地密钥文件，**不要提交**（本项目 .gitignore 里已忽略）。
+# 线上同名变量在 Cloudflare Dashboard → Pages 项目 → Settings → Environment variables 配置；
+# 敏感值（TURNSTILE_SECRET / RESEND_API_KEY）建议用 `wrangler pages secret put <NAME>` 写入。
+# 除 CONTACT_TO / CONTACT_FROM / SITE_ORIGIN 外都可留空——留空时后端自动降级，见每行注释。
+
+# 是否必需：可选。填了才校验 Turnstile token；留空 = 不校验人机（表单仍可用）。
+# 降级：空值时 functions/api/contact.js 跳过 siteverify，只靠蜜罐 + 长度 / Origin 校验挡机器人。
+# 对应前端：assets/js/contact.js 的 TURNSTILE_SITE_KEY（占位时不注入脚本，零外部请求）。
+TURNSTILE_SECRET=
+
+# 是否必需：可选，但**发信必须有一个通道**。填了用 Resend HTTP API（推荐）。
+# 降级：空值时回退 Cloudflare Email Service 绑定 env.EMAIL（wrangler.toml 的 [[send_email]]）；
+#       两者都没有 → 接口返回 502「发信失败，请稍后再试」，前端提示改用邮件兜底。
+RESEND_API_KEY=
+
+# 是否必需：必需。收件地址，留言正文会发到这里。
+CONTACT_TO=CS@lynx.us.kg
+
+# 是否必需：必需（走 Resend 时）。发件地址，必须是 Resend 里已验证的域名。
+# 例：blog@example.com（把 __DOMAIN__ 换成真实域名）
+CONTACT_FROM=blog@__DOMAIN__
+
+# 是否必需：强烈建议（等同必需）。允许的 Origin，逗号分隔多个；留空 = 不做同源限制。
+# 值为站点真实源，带协议不带路径，例：https://blog.example.com
+SITE_ORIGIN=https://__SITE_DOMAIN__

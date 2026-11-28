@@ -1,20 +1,38 @@
 /* ============================================================================
- * contact.js — 留言表单（GitHub Pages 版：Formspree；迁 Cloudflare Pages 时改端点）
+ * contact.js — 留言表单（同源 Pages Function；静态托管下自动降级到邮件）
  *
- *  1) 端点只有一个常量 CONTACT_ENDPOINT，同时写到 form 的 action 上，
- *     没 JS 时浏览器也能原生 POST（Formspree 接受表单编码）；
- *  2) 端点仍是 __ 占位符时：不发任何网络请求，状态区说明原因，console.info 一次；
+ *  1) 端点只有一个常量 CONTACT_ENDPOINT = "./api/contact"，同时写到 form 的 action 上，
+ *     没 JS 时浏览器也能原生 POST（Pages Function 接受表单编码与 JSON）；
+ *  2) 同源端点由 functions/api/contact.js 处理；纯静态托管（没有 Functions 运行时）
+ *     下它会 404 并返回非 JSON，前端据此提示「留言暂时发不出去」并给出公开邮箱；
  *  3) 蜜罐字段 company 有值 → 静默成功，不发送（给爬虫/自动填充留的坑）；
  *  4) Turnstile 只在 site key 非占位时注入脚本并渲染，占位状态零外部请求；
- *  5) 任何失败都提示到「关于」页解锁联系方式，不吞错误。
+ *  5) 任何失败都给公开邮箱兜底（mailto），不吞错误。
+ *
+ * 兜底：若需第三方转发，可把 CONTACT_ENDPOINT 换成 Formspree 的
+ *   "https://formspree.io/f/<id>"，其余逻辑不用改（它也接受同样字段的 JSON）。
  * ========================================================================== */
 (function () {
   "use strict";
 
-  var CONTACT_ENDPOINT = "https://formspree.io/f/__FORMSPREE_ID__";
+  var CONTACT_ENDPOINT = "./api/contact";
   var TURNSTILE_SITE_KEY = "__TURNSTILE_SITE_KEY__";
   var TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-  var UNLOCK_HINT = "也可以到「关于」页解锁联系方式后发邮件。";
+  /* 公开邮箱：失败兜底的可点击入口（mailto） */
+  var PUBLIC_EMAIL = "CS@lynx.us.kg";
+  /* 端点不可用时的固定文案（前半句 + 邮箱链接 + 「。」拼在一起） */
+  var OFFLINE_LEAD = "留言暂时发不出去，";
+
+  function mailHint() {
+    var frag = document.createDocumentFragment();
+    frag.appendChild(document.createTextNode("直接发邮件到 "));
+    var a = document.createElement("a");
+    a.href = "mailto:" + PUBLIC_EMAIL;
+    a.textContent = PUBLIC_EMAIL;
+    frag.appendChild(a);
+    frag.appendChild(document.createTextNode("。"));
+    return frag;
+  }
 
   var form = document.querySelector("[data-contact-form]");
   if (!form) return;
@@ -39,13 +57,13 @@
   }
 
   /* 端点唯一来源：JS 与 HTML 的 action 指向同一个字符串 */
-  if (!isPlaceholder(CONTACT_ENDPOINT)) form.setAttribute("action", CONTACT_ENDPOINT);
+  form.setAttribute("action", CONTACT_ENDPOINT);
 
   function setStatus(text, tone, withHint) {
     if (!statusEl) return;
     statusEl.textContent = text;
     statusEl.setAttribute("data-tone", tone || "info");
-    if (withHint) statusEl.appendChild(document.createTextNode(UNLOCK_HINT));
+    if (withHint) statusEl.appendChild(mailHint());
   }
 
   function field(name) {
@@ -129,6 +147,21 @@
     }
   }
 
+  function resetTurnstile() {
+    if (widgetId !== null && window.turnstile && window.turnstile.reset) {
+      try {
+        window.turnstile.reset(widgetId);
+      } catch (e) {}
+    }
+  }
+
+  /* 端点不可用（404 / 非 JSON / 5xx）：不抛到控制台，直接把邮件兜底写在状态区 */
+  function offline(reason) {
+    setBusy(false);
+    setStatus(OFFLINE_LEAD, "err", true);
+    infoOnce("同源端点 " + CONTACT_ENDPOINT + " 不可用（" + reason + "），已提示邮件兜底。");
+  }
+
   function send(values) {
     setBusy(true);
     setStatus("正在发送…", "info", false);
@@ -148,22 +181,29 @@
       body: JSON.stringify(payload)
     })
       .then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return res;
+        return res.text().then(function (raw) {
+          var body = null;
+          try {
+            body = JSON.parse(raw);
+          } catch (e) {
+            body = null;
+          }
+          return { ok: res.ok, status: res.status, body: body };
+        });
       })
-      .then(function () {
+      .then(function (r) {
+        /* 只有「2xx + JSON { ok: true }」才算发出；静态宿主返回的 404 HTML 走兜底 */
+        if (!r.ok || !r.body || r.body.ok !== true) {
+          offline(r.status ? "HTTP " + r.status : "响应异常");
+          return;
+        }
         form.reset();
         setBusy(false);
         setStatus("留言已发送，谢谢。我会在一两天内回复。", "ok", false);
-        if (widgetId !== null && window.turnstile && window.turnstile.reset) {
-          try {
-            window.turnstile.reset(widgetId);
-          } catch (e) {}
-        }
+        resetTurnstile();
       })
-      .catch(function (err) {
-        setBusy(false);
-        setStatus("发送失败（" + (err && err.message ? err.message : "网络异常") + "），请稍后再试。", "err", true);
+      .catch(function () {
+        offline("网络异常");
       });
   }
 
@@ -181,12 +221,6 @@
     }
 
     if (!validate(values)) return;
-
-    if (isPlaceholder(CONTACT_ENDPOINT)) {
-      setStatus("留言端点未配置（Formspree ID 占位符），暂时发不出去。", "warn", true);
-      infoOnce("CONTACT_ENDPOINT 仍是占位符，提交不会发出网络请求。");
-      return;
-    }
 
     send(values);
   });

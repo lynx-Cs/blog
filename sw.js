@@ -12,7 +12,7 @@
  * ========================================================================== */
 
 /* @build-version-start */
-const VERSION = "2026-11-28-35a6d45f";
+const VERSION = "2026-11-28-5c466101";
 /* @build-version-end */
 
 const CACHE_NAME = "sinley-blog-" + VERSION;

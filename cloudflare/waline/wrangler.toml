@@ -1,0 +1,43 @@
+# cloudflare/waline/wrangler.toml — Waline（评论服务端）模板
+#
+# 用法：把本文件复制到 Waline 官方 D1 模板仓库根目录再改 3 个值
+#   （name 可留 "waline"、database_id、JWT_SECRET 改用 secret），然后 wrangler deploy。
+# 本文件属于「部署模板」，不参与本站构建（tools/build.mjs 不读 cloudflare/）。
+#
+# ⚠️ 域名：不要用 *.workers.dev 当评论域名。它在国内经常被拦，而且默认路由会被扫描。
+#    部署完成后到 Dashboard → Workers & Pages → 该 Worker → Settings → Domains & Routes，
+#    把 workers.dev 那条路由关掉，只保留下面的自定义域名。
+
+name = "waline"
+
+# --- main / assets：照 Waline 官方 D1 模板填，不要凭空写 -----------------------
+# 官方模板里这两项都已经写好了，含义是：
+#   main   = Worker 入口（官方模板给的是 workers 端入口文件，如 "src/index.js"）
+#   assets = 后台静态资源目录（/ui 管理后台）；官方模板用 [{ directory = "./" }] 一类写法
+# clone 官方模板后，直接沿用它的两行，不要按本站习惯改路径。
+# 官方仓库：https://github.com/walinejs/waline（Cloudflare / D1 部署说明见其 README）
+# main = "src/index.js"
+# assets = [{ directory = "./" }]
+
+compatibility_date = "2025-11-01"
+
+# --- D1：评论数据 -------------------------------------------------------------
+# 先 npx wrangler d1 create waline，再把输出里的 database_id 填到下面。
+[[d1_databases]]
+binding = "DB"
+database_name = "waline"
+database_id = "__D1_DATABASE_ID__"
+
+# --- 变量：只放非密值 ---------------------------------------------------------
+# JWT_SECRET 是签名密钥，必须用 wrangler secret put 写入，不要留在文件里；
+# 留在这里的占位会被当成真实值使用（弱密钥 → 会话可伪造）。
+[vars]
+JWT_SECRET = "__SET_VIA_WRANGLER_SECRET__"
+# 例：
+#   npx wrangler secret put JWT_SECRET     # 交互式粘贴，长度建议 ≥ 32
+# 想确认已写入：Dashboard → Worker → Settings → Variables and Secrets
+
+# --- 路由：自定义域名 ---------------------------------------------------------
+# 把 comment.__DOMAIN__ 换成你自己的子域（如 comment.example.com），
+# 该域名需已在同一 Cloudflare 账号下托管。custom_domain = true 会自动签发证书。
+routes = [{ pattern = "comment.__DOMAIN__", custom_domain = true }]

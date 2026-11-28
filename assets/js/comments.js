@@ -6,7 +6,7 @@
  *     而且脚本 / 样式要等评论区接近视口（rootMargin 300px）才注入；
  *  2) 配置未填（serverURL 仍是 __ 占位符）时保持完全静态：不请求任何外部资源，
  *     容器里给一行克制的说明，console.info 一次，绝不抛错；
- *  3) 网络或 CDN 失败时提示到「关于」页解锁联系方式，不留白屏；
+ *  3) 网络或 CDN 失败时给一行说明 + 公开邮箱兜底（mailto），不留白屏；
  *  4) 同一页只初始化一次，主题切换只同步属性，不重建实例。
  *
  * 配置：把 serverURL / turnstileSiteKey 换成自己的值，然后 node tools/build.mjs。
@@ -22,7 +22,19 @@
   };
 
   var MOUNT_ID = "waline";
-  var UNLOCK_HINT = "也可以到「关于」页解锁联系方式后发邮件。";
+  /* 公开邮箱：兜底文案里的可点击入口（mailto），不再指向需要解锁的「关于」页 */
+  var PUBLIC_EMAIL = "CS@lynx.us.kg";
+
+  function mailHint() {
+    var frag = document.createDocumentFragment();
+    frag.appendChild(document.createTextNode("也可以直接发邮件到 "));
+    var a = document.createElement("a");
+    a.href = "mailto:" + PUBLIC_EMAIL;
+    a.textContent = PUBLIC_EMAIL;
+    frag.appendChild(a);
+    frag.appendChild(document.createTextNode("。"));
+    return frag;
+  }
 
   var mount = document.getElementById(MOUNT_ID);
   if (!mount) return;
@@ -40,13 +52,12 @@
     return typeof value !== "string" || value.slice(0, 2) === "__" || value.indexOf("__") > -1;
   }
 
-  /* 容器内的静态提示：只写文本，内容全部由本文件控制；
-     联系邮箱不落公开页面，统一指向「关于」页的解锁入口 */
+  /* 容器内的静态提示：文本由本文件控制，兜底入口是公开邮箱 mailto 链接 */
   function showState(text, withHint) {
     var p = document.createElement("p");
     p.className = "comments__state";
     p.textContent = text;
-    if (withHint) p.appendChild(document.createTextNode(UNLOCK_HINT));
+    if (withHint) p.appendChild(mailHint());
     mount.textContent = "";
     mount.appendChild(p);
   }
@@ -87,7 +98,7 @@
   function fail() {
     showState("评论加载失败，可能是网络或 CDN 被拦截。", true);
     try {
-      console.warn("[comments] Waline 脚本加载失败，已提示到「关于」页解锁联系方式。");
+      console.warn("[comments] Waline 脚本加载失败，已提示可用邮箱联系。");
     } catch (e) {}
   }
 

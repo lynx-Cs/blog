@@ -1,13 +1,13 @@
 /* ============================================================================
  * functions/api/contact.js — 留言表单的后端（Cloudflare Pages Function）
  *
- * ⚠️ 重要：本站当前托管在 GitHub Pages（https://lynx-cs.github.io/blog/），
- *    GitHub Pages 没有 Functions 运行时，这个文件不会生效，也不会被构建引用。
- *    它是给「将来迁到 Cloudflare Pages」准备的：迁移后把 contact.html /
- *    assets/js/contact.js 里的 CONTACT_ENDPOINT 改成 "./api/contact" 即可原地启用。
+ * 部署在 Cloudflare Pages 上时自动生效：静态站与 /api/contact 同源，
+ *   前端（contact.html 的 <form action="api/contact"> 与 assets/js/contact.js 的
+ *   CONTACT_ENDPOINT = "./api/contact"）直接 POST 到这里，不需要任何第三方表单服务。
  *
- *    在 GitHub Pages 上，前端默认走 Formspree（见 assets/js/contact.js 的
- *    CONTACT_ENDPOINT）。两条路径的字段名保持一致，切过去不用改表单。
+ * 静态托管（无 Functions 运行时）时本文件不参与运行，前端收到 404 / 非 JSON 后
+ *   自己降级成「直接发邮件」提示，不会崩。若需要第三方转发兜底，把前端
+ *   CONTACT_ENDPOINT 换成 Formspree 的 https://formspree.io/f/<id> 即可，字段名一致。
  *
  * 需要配置的环境变量（Pages 项目 → Settings → Environment variables）：
  *    TURNSTILE_SECRET   可选；填了就强制校验 Turnstile token

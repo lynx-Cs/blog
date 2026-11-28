@@ -1,7 +1,7 @@
 /* ============================================================================
  * sw.js — SinleyCoooper 博客 Service Worker
  * 策略：
- *  1) 预缓存：7 个页面 + min CSS/JS + 5 个图标 + 头像变体（全部相对路径，
+ *  1) 预缓存：8 个页面 + min CSS/JS + 5 个图标 + 头像变体（全部相对路径，
  *     以 sw.js 所在目录为基准，GitHub Pages 的 /blog/ 子路径下同样成立）；
  *  2) 导航请求 network-first（3s 超时回落缓存）——HTML 永远不会长期陈旧；
  *  3) 静态资源 stale-while-revalidate——先给缓存，后台顺手更新；
@@ -23,6 +23,7 @@ const PRECACHE = [
   "./index.html",
   "./posts.html",
   "./about.html",
+  "./contact.html",
   "./post-two-pointers.html",
   "./post-cache-aside.html",
   "./post-http2.html",

@@ -104,6 +104,7 @@
       <a class="nav-link" href="posts.html" aria-current="page"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">全部文章</span><span class="count" aria-hidden="true">4</span></a>
       <a class="nav-link" href="about.html"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">关于</span></a>
       <a class="nav-link" href="about.html#resume"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">简历</span></a>
+      <a class="nav-link" href="contact.html"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">留言</span></a>
     </nav>
     <nav class="nav-group" aria-label="文章分类">
       <div class="nav-group__title">分类</div>
@@ -209,6 +210,18 @@
 <p>回答不出来，代码写得再漂亮也只是把风险藏进了注释里。</p>
       <div class="post-tags" aria-label="文章标签"><span class="tag">#Redis</span><span class="tag">#缓存一致性</span><span class="tag">#降级</span></div>
     </article>
+    <section class="comments glass--strong" aria-labelledby="comments-title">
+      <div class="comments__head">
+        <h2 class="comments__title" id="comments-title">评论</h2>
+        <p class="comments__note">用 GitHub 或邮箱登录后发言；第一次留言要过审核，不会立刻出现。</p>
+      </div>
+      <div class="comments__mount" id="waline">
+        <p class="comments__state">评论加载中…</p>
+      </div>
+      <noscript>
+        <p class="comments__fallback">评论需要 JavaScript；也可以到「关于」页解锁联系方式后发邮件。</p>
+      </noscript>
+    </section>
     <nav class="post-nav" aria-label="上一篇与下一篇">
       <a class="post-nav__card glass--flat post-nav__card--prev" href="post-two-pointers.html"><span class="post-nav__dir">← 上一篇</span><span class="post-nav__title">双指针：从有序数组到滑动窗口</span></a>
       <a class="post-nav__card glass--flat post-nav__card--next" href="post-http2.html"><span class="post-nav__dir">下一篇 →</span><span class="post-nav__title">HTTP/2 multiplexing 到底解决了什么</span></a>
@@ -280,6 +293,7 @@
     </div>
   </div>
 </div>
+<script src="assets/js/comments.min.js" defer></script>
 <script src="assets/js/posts.min.js"></script>
 <script src="assets/js/app.min.js"></script>
 </body>

@@ -31,13 +31,17 @@ blog/
 ├── post-http2.html            HTTP/2 multiplexing 到底解决了什么
 ├── post-ios-glass.html        把 Liquid Glass 做进网页：折射、模糊与性能预算
 ├── about.html                 关于：技能矩阵 / 时间线 2021→2026 / #resume 简历 / 联系方式
+├── contact.html               留言：表单（Formspree；迁 CF Pages 用 functions/api/contact.js）
 ├── sw.js                      Service Worker（版本号由 tools/build.mjs 注入）
 ├── .nojekyll                  GitHub Pages 上关掉 Jekyll 处理
 ├── README.md
 ├── tools/build.mjs            一条命令重建 min 产物 / 头像变体 / SW 版本，并打印体积
+├── functions/api/contact.js   Pages Function（仅 Cloudflare Pages 生效，GitHub Pages 上不跑）
 └── assets/
     ├── css/style.css          单文件设计系统（7 个 @layer）· style.min.css 为产出物
     ├── js/app.js              全部交互（主题、顶栏、搜索、抽屉、筛选、TOC、复制、进度条、SW 注册）
+    ├── js/comments.js         评论区按需加载 Waline（只在 4 篇文章页引用）
+    ├── js/contact.js          留言表单校验 / 提交 / Turnstile / Formspree 降级
     ├── js/posts.js            文章索引 window.BLOG_POSTS（搜索用，4 条）
     ├── icons/                 5 个联系图标源文件（weixin / qq / mail / telegram / forum）
     └── img/                   avatar.jpg（原图，仅 og:image 用）
@@ -308,6 +312,117 @@ raw/gzip 体积表与 index 首访预算，并自带门禁：`.nojekyll` 存在�
 2. 替换 `app.js` 里的 `VAULT`；
 3. `grep -rn` 一遍确认新值没在这 7 页 html / css / js / README 里留下字面量。
 
+## 评论区：Waline On Worker
+
+4 篇文章页有评论区，首页 / 列表 / 关于 / 留言页没有。客户端是 Waline 3.5.7，服务端是**独立的
+Waline Server（跑在 Cloudflare Workers + D1）**，跟本站静态托管解耦；所以 GitHub Pages 上也能用，
+只是要自己把 Worker 部署起来。
+
+- **按需加载**：`assets/js/comments.js`（产物 `comments.min.js`）只在 4 篇文章页引用。
+  `IntersectionObserver` 的 `rootMargin: 300px`，评论区快进视口才注入 `waline.css` / `waline.js`
+  （来自 `WALINE_CONFIG.cdn`），首屏不多一个第三方请求；首页等页面连这个本地脚本都不加载。
+- **未配置即静态**：`WALINE_CONFIG.serverURL` 还是 `__` 开头时，不注入任何外部脚本，容器里显示
+  「评论服务尚未配置（serverURL 占位符）」，`console.info` 一次，不抛错。
+- **失败降级**：脚本 onerror / 初始化异常 → 容器内提示 + 邮件兜底 `CS@lynx.us.kg`。
+- **主题**：`dark` 传 `html[data-theme="dark"]`，Waline 的深色变量由 CSS 选择器决定；另外用
+  `MutationObserver` 盯 `<html>` 的 `data-theme` / `class` 同步容器属性（不重建实例、不改 `app.js`）。
+- **只初始化一次**：`started` 标记 + 观察器加载后 disconnect。
+
+### 人工步骤（顺序照做）
+
+1. 另起一个仓库放服务端（别塞进本站仓库）。模板命令（可能随版本变化，以 Waline 官方 README 为准）：
+
+   ```bash
+   npm create waline@latest waline-server
+   cd waline-server
+   npm i
+   ```
+
+   也可以直接 clone <https://github.com/walinejs/waline> 用它的 `example/` 起步。
+2. 建库拿 id：
+
+   ```bash
+   npx wrangler d1 create waline
+   # 输出里的 database_id 填进 wrangler.toml 的 [[d1_databases]]
+   ```
+3. 建表：
+
+   ```bash
+   npx wrangler d1 execute waline --file=./schema.sql
+   # 模板自带 npm script 的话等价于 npm run db:init
+   ```
+4. 会话密钥：
+
+   ```bash
+   npx wrangler secret put JWT_SECRET
+   ```
+5. 绑自定义域名。`wrangler.toml` 加：
+
+   ```toml
+   routes = [{ pattern = "comment.__DOMAIN__", custom_domain = true }]
+   ```
+
+   **不要用 `*.workers.dev` 当评论域名**：那个域在国内经常被拦，而且默认路由会被扫描。
+   部署完去 Dashboard → Workers & Pages → 该 Worker → Settings → Domains & Routes，
+   **把 workers.dev 路由关掉**。
+6. 发布：`npx wrangler deploy`。
+7. 打开 `https://comment.__DOMAIN__/ui` 注册超管——**第一个注册的账号就是管理员**，先占位再开放。
+8. 后台「设置」里关闭「允许新用户注册」。
+9. 开启评论审核；在 Turnstile 一栏填 site key / secret（Cloudflare Dashboard 里建一个 Turnstile
+   站点，域名填 `comment.__DOMAIN__` 与博客域名）。
+10. 回填本站配置并重建：
+
+    ```js
+    // assets/js/comments.js
+    serverURL: "https://comment.__DOMAIN__",
+    turnstileSiteKey: "__TURNSTILE_SITE_KEY__" // 换成真实 site key
+    ```
+
+    ```bash
+    node tools/build.mjs
+    ```
+
+## 留言区：Pages Functions / Formspree 降级
+
+`contact.html` 是独立留言页（侧栏「站点」组第 5 条）。表单字段：昵称、邮箱、主题（合作/纠错/提问/其他）、
+留言（10–1000 字）、蜜罐 `company`、Turnstile 挂载点；状态区 `role="status" aria-live="polite"`。
+
+两条路径，字段完全一致：
+
+- **GitHub Pages（当前）→ Formspree**：去 <https://formspree.io> 建一个 form，把 endpoint 填进
+  `assets/js/contact.js` 的 `CONTACT_ENDPOINT`（形如 `https://formspree.io/f/__FORMSPREE_ID__`），
+  `contact.html` 里 `<form action>` 指向同一个 URL（无 JS 时浏览器原生 POST）。仍是 `__` 占位时，
+  提交不发网络请求，状态区提示「留言端点未配置」并 `console.info` 一次。免费额度有限，超了会 4xx，
+  前端会提示邮件兜底。
+- **迁 Cloudflare Pages → Pages Function**：把 `CONTACT_ENDPOINT` 改成 `"./api/contact"`，
+  同时把 `<form action>` 改掉。`functions/api/contact.js` 已写好：校验 method / Content-Length /
+  Origin / 蜜罐 / 字段长度；`env.TURNSTILE_SECRET` 存在才校验 token；发信优先 Resend HTTP API
+  （`env.RESEND_API_KEY`），没有就回退 `env.EMAIL.send({to,from,subject,text})`。
+  Pages 项目里配环境变量：`TURNSTILE_SECRET`、`RESEND_API_KEY`、`CONTACT_TO`、`CONTACT_FROM`、
+  `SITE_ORIGIN`；要回退 Cloudflare Email Service 时再绑 `EMAIL`。
+
+> `functions/api/contact.js` 在 GitHub Pages 上**不生效**（没有 Functions 运行时），纯属为迁移预留；
+> 当前线上走的是 Formspree。Turnstile 前端只在 `__TURNSTILE_SITE_KEY__` 非占位时注入脚本，
+> 占位状态零外部请求。
+
+## 备份与恢复
+
+D1 里存的是评论（含用户邮箱的哈希/密文与 IP 摘要），换机器、改 schema 前先导出：
+
+```bash
+# 导出（--remote 才是线上库；输出文件带日期）
+npx wrangler d1 export waline --remote --output waline-backup-$(date +%F).sql
+
+# 恢复（先确认目标库是空的，或你清楚自己在覆盖什么）
+npx wrangler d1 execute waline --remote --file=waline-backup-2026-11-28.sql
+```
+
+- 导出文件**含用户邮箱等个人信息**，只放本地可信目录，别 commit、别丢公开网盘；本站仓库的
+  `.gitignore` 已经挡掉 `waline-backup-*.sql`。
+- 恢复前先在 `wrangler d1 execute waline --remote --command "SELECT COUNT(*) FROM wl_Comment"` 看一眼行数。
+- 部署 / 改配置后，去 Cloudflare Dashboard → **Caching → Purge Everything**，否则旧的 `sw.js` 与
+  HTML 可能还在边缘缓存里。
+
 ## 与规格的两处显式取舍
 
 - **分类 chips 比规格多一个「网络」**：`posts.js` 第 3 篇是 `network / 网络`，若列表页不给这个 chip，
@@ -472,8 +587,7 @@ node overflow.js    # 7 页 × 1440/390/360 × 深/浅：横向溢出与 console
 
 ## 部署
 
-- 仓库：https://github.com/lynx-Cs/blog
-- 访问：https://lynx-cs.github.io/blog/ （GitHub Pages，源码在 `main` 分支根目录；站点位于 `/blog/` 子路径，所有链接均为相对路径）
-- 更新方式：本地改完 → `git commit` → `git push origin main`，GitHub Pages 自动重建，无需手工部署命令
-- 历史：早期曾用 Cloudflare Pages（项目 `blog`、`blog-9q3.pages.dev`），现已不再发布到该处；`_headers` 是那段时期的遗留文件，GitHub Pages 不读取
-- 本地预览：`python3 -m http.server 8099`，或压缩测量用 `node /root/.shots/gzip-server.mjs /sdcard/work1/blog 8123`
+- 仓库：https://github.com/lynx-Cs/blog （**只做代码托管，不发布**：GitHub Pages 已关闭，push 不会产生线上站点）
+- 历史：早期曾部署到 Cloudflare Pages（`blog-9q3.pages.dev`），也已停用；`_headers` 是那段时期的遗留文件
+- 需要重新上线时：`gh api -X POST repos/lynx-Cs/blog/pages -f 'source[branch]=main' -f 'source[path]=/'`，或迁到 Cloudflare Pages（此时 `functions/api/contact.js` 才会生效）
+- 本地预览：`python3 -m http.server 8099`；压缩/传输测量用 `node /root/.shots/gzip-server.mjs /sdcard/work1/blog 8123`

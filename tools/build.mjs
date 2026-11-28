@@ -34,7 +34,8 @@ const PAGES = [
   "post-two-pointers.html",
   "post-cache-aside.html",
   "post-http2.html",
-  "post-ios-glass.html"
+  "post-ios-glass.html",
+  "contact.html"
 ];
 
 const abs = (p) => path.join(ROOT, p);
@@ -152,6 +153,8 @@ function check() {
     if (/src="\/(?!\/)/.test(html)) problems.push(`${p}: 存在以 / 开头的 src`);
     if (/assets\/css\/style\.css/.test(html)) problems.push(`${p}: 仍引用未压缩 CSS`);
     if (/assets\/js\/app\.js/.test(html)) problems.push(`${p}: 仍引用未压缩 app.js`);
+    if (/assets\/js\/comments\.js/.test(html)) problems.push(`${p}: 仍引用未压缩 comments.js`);
+    if (/assets\/js\/contact\.js/.test(html)) problems.push(`${p}: 仍引用未压缩 contact.js`);
   }
   return problems;
 }
@@ -169,7 +172,9 @@ function report(version) {
   const pairs = [
     ["assets/css/style.css", "assets/css/style.min.css"],
     ["assets/js/app.js", "assets/js/app.min.js"],
-    ["assets/js/posts.js", "assets/js/posts.min.js"]
+    ["assets/js/posts.js", "assets/js/posts.min.js"],
+    ["assets/js/comments.js", "assets/js/comments.min.js"],
+    ["assets/js/contact.js", "assets/js/contact.min.js"]
   ];
   for (const [src, out] of pairs) {
     add(`${src} → ${path.basename(out)}`, size(out), gz(out));
@@ -198,6 +203,20 @@ function report(version) {
   console.log("-".repeat(66));
   console.log(`index.html 首访传输预算 = ${(budget / 1024).toFixed(1)} KB（html+css+js+posts+头像 96，gzip -9）`);
   console.log(`目标 ≤ 45 KB：${budget <= 45 * 1024 ? "达标" : "超标"}`);
+
+  /* 评论 / 留言是本轮新增的按需产物：单独报一次体积，方便核对懒加载成本 */
+  const extra = [
+    ["assets/js/comments.min.js", "文章页懒加载（不占首访预算）"],
+    ["assets/js/contact.min.js", "留言页"],
+    ["contact.html", "留言页"]
+  ];
+  console.log("\n本轮新增产物：");
+  for (const [file, note] of extra) {
+    console.log(
+      "  " + pad(file, 28) + pad(`${(size(file) / 1024).toFixed(1)} KB`, 10) +
+      `${(gz(file) / 1024).toFixed(1)} KB gzip`.padEnd(14) + note
+    );
+  }
 }
 
 /* ---------------------------------------------------------------- 主流程 -- */
@@ -205,6 +224,8 @@ const made = buildImages();
 buildCss();
 buildJs("assets/js/app.js", "assets/js/app.min.js");
 buildJs("assets/js/posts.js", "assets/js/posts.min.js");
+buildJs("assets/js/comments.js", "assets/js/comments.min.js");
+buildJs("assets/js/contact.js", "assets/js/contact.min.js");
 const trimmed = PAGES.reduce((n, p) => n + trimHtml(p), 0);
 const version = stampSW();
 const problems = check();
@@ -216,4 +237,4 @@ if (problems.length) {
   console.error("\n门禁未通过：\n- " + problems.join("\n- "));
   process.exit(1);
 }
-console.log("门禁通过：.nojekyll 存在，7 页全部相对路径，引用的是 min 产物。");
+console.log(`门禁通过：.nojekyll 存在，${PAGES.length} 页全部相对路径，引用的是 min 产物。`);

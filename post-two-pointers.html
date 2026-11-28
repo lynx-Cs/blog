@@ -104,6 +104,7 @@
       <a class="nav-link" href="posts.html" aria-current="page"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">全部文章</span><span class="count" aria-hidden="true">4</span></a>
       <a class="nav-link" href="about.html"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">关于</span></a>
       <a class="nav-link" href="about.html#resume"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">简历</span></a>
+      <a class="nav-link" href="contact.html"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">留言</span></a>
     </nav>
     <nav class="nav-group" aria-label="文章分类">
       <div class="nav-group__title">分类</div>
@@ -230,6 +231,18 @@
 <p>写算法题最省时间的做法，是先判断「这题有没有单调性」，再看用哪种指针。顺序反了，就会变成背模板、套不上的循环。</p>
       <div class="post-tags" aria-label="文章标签"><span class="tag">#双指针</span><span class="tag">#滑动窗口</span><span class="tag">#复杂度分析</span></div>
     </article>
+    <section class="comments glass--strong" aria-labelledby="comments-title">
+      <div class="comments__head">
+        <h2 class="comments__title" id="comments-title">评论</h2>
+        <p class="comments__note">用 GitHub 或邮箱登录后发言；第一次留言要过审核，不会立刻出现。</p>
+      </div>
+      <div class="comments__mount" id="waline">
+        <p class="comments__state">评论加载中…</p>
+      </div>
+      <noscript>
+        <p class="comments__fallback">评论需要 JavaScript；也可以到「关于」页解锁联系方式后发邮件。</p>
+      </noscript>
+    </section>
     <nav class="post-nav" aria-label="上一篇与下一篇">
       <div class="post-nav__card glass--flat post-nav__card--prev is-empty"><span class="post-nav__dir">← 上一篇</span><span class="post-nav__title">已经是第一篇了</span></div>
       <a class="post-nav__card glass--flat post-nav__card--next" href="post-cache-aside.html"><span class="post-nav__dir">下一篇 →</span><span class="post-nav__title">缓存旁路：一致性、穿透与雪崩的工程取舍</span></a>
@@ -301,6 +314,7 @@
     </div>
   </div>
 </div>
+<script src="assets/js/comments.min.js" defer></script>
 <script src="assets/js/posts.min.js"></script>
 <script src="assets/js/app.min.js"></script>
 </body>

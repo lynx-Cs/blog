@@ -104,6 +104,7 @@
       <a class="nav-link" href="posts.html" aria-current="page"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">全部文章</span><span class="count" aria-hidden="true">4</span></a>
       <a class="nav-link" href="about.html"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">关于</span></a>
       <a class="nav-link" href="about.html#resume"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">简历</span></a>
+      <a class="nav-link" href="contact.html"><span class="nav-link__dot" aria-hidden="true"></span><span class="nav-link__text">留言</span></a>
     </nav>
     <nav class="nav-group" aria-label="文章分类">
       <div class="nav-group__title">分类</div>
@@ -201,6 +202,18 @@
 <p>判断方法比结论重要：先在真实用户上量出 h2 的连接复用率和丢包重传占比，再决定要不要为 h3 付出运维复杂度。协议升级从来不是目的，把排队挪到更小的影响面才是。</p>
       <div class="post-tags" aria-label="文章标签"><span class="tag">#HTTP/2</span><span class="tag">#队头阻塞</span><span class="tag">#TCP</span></div>
     </article>
+    <section class="comments glass--strong" aria-labelledby="comments-title">
+      <div class="comments__head">
+        <h2 class="comments__title" id="comments-title">评论</h2>
+        <p class="comments__note">用 GitHub 或邮箱登录后发言；第一次留言要过审核，不会立刻出现。</p>
+      </div>
+      <div class="comments__mount" id="waline">
+        <p class="comments__state">评论加载中…</p>
+      </div>
+      <noscript>
+        <p class="comments__fallback">评论需要 JavaScript；也可以到「关于」页解锁联系方式后发邮件。</p>
+      </noscript>
+    </section>
     <nav class="post-nav" aria-label="上一篇与下一篇">
       <a class="post-nav__card glass--flat post-nav__card--prev" href="post-cache-aside.html"><span class="post-nav__dir">← 上一篇</span><span class="post-nav__title">缓存旁路：一致性、穿透与雪崩的工程取舍</span></a>
       <a class="post-nav__card glass--flat post-nav__card--next" href="post-ios-glass.html"><span class="post-nav__dir">下一篇 →</span><span class="post-nav__title">把 Liquid Glass 做进网页：折射、模糊与性能预算</span></a>
@@ -271,6 +284,7 @@
     </div>
   </div>
 </div>
+<script src="assets/js/comments.min.js" defer></script>
 <script src="assets/js/posts.min.js"></script>
 <script src="assets/js/app.min.js"></script>
 </body>

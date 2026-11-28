@@ -3461,3 +3461,277 @@ html[data-theme="dark"] body {
     }
   }
 }
+
+/* ------------------------------------------------------ 评论 / 留言 -- */
+/* 评论区只在 4 篇文章页出现，脚本按需注入；留言页表单是原生 HTML，
+   这里只管排版与深浅对比。玻璃纹理复用 @layer glass 的 .glass--strong。 */
+@layer components {
+  .comments {
+    display: grid;
+    gap: var(--sp3);
+    margin-top: var(--sp5);
+    padding: clamp(20px, 3vw, 30px);
+  }
+  .comments > * {
+    position: relative;
+    z-index: 3;
+    min-width: 0;
+  }
+  .comments__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+  }
+  .comments__title {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .comments__note {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--muted);
+    max-width: 60ch;
+  }
+  .comments__mount {
+    min-height: 120px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+  .comments__state {
+    margin: 0;
+    padding: 18px 0;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+  .comments__state a,
+  .comments__fallback a {
+    color: var(--accent-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .comments__fallback {
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--r-sm);
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  /* Waline 用 CSS 变量换肤：把它的主色 / 描边 / 文字接到本站 token 上 */
+  #waline {
+    --waline-theme-color: var(--accent);
+    --waline-active-color: var(--accent-2);
+    --waline-color: var(--text);
+    --waline-text-color: var(--text);
+    --waline-bg-color: transparent;
+    --waline-bg-color-light: color-mix(in oklab, var(--bg) 42%, transparent);
+    --waline-bg-color-hover: color-mix(in oklab, var(--bg) 60%, transparent);
+    --waline-border-color: var(--line-strong);
+    --waline-info-color: var(--muted);
+    --waline-info-bg-color: color-mix(in oklab, var(--bg) 38%, transparent);
+    --waline-disable-bg-color: color-mix(in oklab, var(--bg) 55%, transparent);
+    --waline-light-grey: var(--muted);
+    --waline-dark-grey: var(--text);
+    color: var(--text);
+  }
+  /* Waline 自带圆角 / 阴影在玻璃卡里偏重，压平一档 */
+  #waline .wl-panel,
+  #waline .wl-card {
+    border-radius: var(--r-sm);
+  }
+  #waline .wl-editor {
+    background-color: color-mix(in oklab, var(--bg) 45%, transparent);
+    color: var(--text);
+  }
+  #waline .wl-btn.primary {
+    border-color: color-mix(in oklab, var(--accent) 52%, transparent);
+  }
+
+  /* 留言表单 */
+  .note-form {
+    display: grid;
+    gap: var(--sp3);
+    padding: clamp(20px, 3vw, 32px);
+  }
+  .note-form > * {
+    position: relative;
+    z-index: 3;
+    min-width: 0;
+  }
+  .note-form__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp3);
+  }
+  .note-field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  .note-field__label {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .note-field__req {
+    font-style: normal;
+    color: var(--accent-3);
+  }
+  .note-field__hint {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .note-field__input,
+  .note-field__select,
+  .note-field__textarea {
+    width: 100%;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    background-color: color-mix(in oklab, var(--bg) 55%, transparent);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .note-field__input,
+  .note-field__select {
+    height: 44px;
+    padding: 0 14px;
+  }
+  .note-field__textarea {
+    min-height: 148px;
+    padding: 12px 14px;
+    resize: vertical;
+  }
+  .note-field__input::placeholder,
+  .note-field__textarea::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .note-field__input:focus-visible,
+  .note-field__select:focus-visible,
+  .note-field__textarea:focus-visible {
+    outline: none;
+    border-color: color-mix(in oklab, var(--accent) 62%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 20%, transparent);
+  }
+  .note-field__input[aria-invalid="true"],
+  .note-field__textarea[aria-invalid="true"] {
+    border-color: color-mix(in oklab, #ff6b7a 70%, transparent);
+  }
+  [data-theme="light"] .note-field__input,
+  [data-theme="light"] .note-field__select,
+  [data-theme="light"] .note-field__textarea {
+    background-color: rgba(255, 255, 255, 0.72);
+  }
+
+  /* 蜜罐：视觉隐藏但保留在表单里，自动填充的机器人会踩到 */
+  .note-form__hp {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .note-form__turnstile:empty {
+    display: none;
+  }
+
+  .note-form__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+  }
+  .note-form__submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 24px;
+    border: 1px solid color-mix(in oklab, var(--accent) 55%, transparent);
+    border-radius: var(--pill);
+    background-color: color-mix(in oklab, var(--accent) 84%, #000 6%);
+    color: #fff;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    transition: filter 0.2s var(--ease), opacity 0.2s var(--ease);
+  }
+  .note-form__submit:hover:not(:disabled) {
+    filter: brightness(1.14);
+  }
+  .note-form__submit:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .note-form__status {
+    flex: 1 1 240px;
+    min-height: 1.4em;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .note-form__status a {
+    color: var(--accent-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .note-form__status[data-tone="ok"] {
+    color: #57e0c9;
+  }
+  .note-form__status[data-tone="err"] {
+    color: #ffa9b3;
+  }
+  .note-form__status[data-tone="warn"] {
+    color: #ffd48a;
+  }
+  [data-theme="light"] .note-form__status[data-tone="ok"] {
+    color: #0a6b62;
+  }
+  [data-theme="light"] .note-form__status[data-tone="err"] {
+    color: #a1122c;
+  }
+  [data-theme="light"] .note-form__status[data-tone="warn"] {
+    color: #7a4b00;
+  }
+  .note-form__alt {
+    margin-top: var(--sp3);
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+  .note-form__alt a {
+    color: var(--accent-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 659px) {
+    .note-form__row {
+      grid-template-columns: 1fr;
+    }
+    .note-form__submit {
+      width: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .note-form__submit {
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

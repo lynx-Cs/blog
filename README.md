@@ -1,8 +1,9 @@
 # SinleyCoooper · Blog
 
 一个纯静态的个人博客：固定玻璃顶栏 + 左侧导航 + 右侧文章目录 + 居中正文，也就是 MkDocs Material
-那套信息架构；视觉换成 iOS 26 的液态玻璃。**零构建、零运行时外部请求**，直接用 `file://` 打开或
-挂到任意静态服务器都行。
+那套信息架构；视觉换成 iOS 26 的液态玻璃。**零运行时外部请求**，直接用 `file://` 打开或挂到任意
+静态服务器都行。压缩产物（`*.min.*`、`sw.js` 的版本号）已入库，改了源文件跑一次
+`node tools/build.mjs` 重建即可，见「性能优化」一节。
 
 ## 预览
 
@@ -30,13 +31,17 @@ blog/
 ├── post-http2.html            HTTP/2 multiplexing 到底解决了什么
 ├── post-ios-glass.html        把 Liquid Glass 做进网页：折射、模糊与性能预算
 ├── about.html                 关于：技能矩阵 / 时间线 2021→2026 / #resume 简历 / 联系方式
+├── sw.js                      Service Worker（版本号由 tools/build.mjs 注入）
+├── .nojekyll                  GitHub Pages 上关掉 Jekyll 处理
 ├── README.md
+├── tools/build.mjs            一条命令重建 min 产物 / 头像变体 / SW 版本，并打印体积
 └── assets/
-    ├── css/style.css          单文件设计系统（7 个 @layer）
-    ├── js/app.js              全部交互（主题、顶栏、搜索、抽屉、筛选、TOC、复制、进度条）
+    ├── css/style.css          单文件设计系统（7 个 @layer）· style.min.css 为产出物
+    ├── js/app.js              全部交互（主题、顶栏、搜索、抽屉、筛选、TOC、复制、进度条、SW 注册）
     ├── js/posts.js            文章索引 window.BLOG_POSTS（搜索用，4 条）
     ├── icons/                 5 个联系图标源文件（weixin / qq / mail / telegram / forum）
-    └── img/avatar.jpg         头像（与 .recon/avatar.jpg 字节一致）
+    └── img/                   avatar.jpg（原图，仅 og:image 用）
+                               avatar-96/192.webp（首屏用）+ avatar-96/192.jpg（不支持 webp 时兜底）
 ```
 
 六页的顶栏、侧栏、页脚、搜索浮层都是**写死在每页 HTML 里的全量 chrome**，不靠 JS 注入——所以禁用
@@ -155,11 +160,86 @@ JS 仍然是完整站点，并且 `file://` 打开不会出现闪烁补位。
    `.recent__row`、`.card` 上（`.timeline__item` 没加，它在关于页首屏内，加了反而会让滚动条跳动）。
 6. **折射滤镜只给 hero**：`feTurbulence + feDisplacementMap` 用在一个绝对定位、`pointer-events: none`
    的装饰层上；滚动内容不用，避免每帧重算滤镜。
-7. **无外部依赖**：没有字体 CDN、没有第三方脚本、没有图片外链。`grep` 全文唯一出现的 `http://`
-   是内联 SVG 噪点里的 `xmlns` 命名空间（不是请求）。
+7. **无外部依赖**：没有字体 CDN、没有第三方脚本、没有图片外链。全文出现的绝对 URL 只有三类，
+   都不产生请求：内联 SVG 噪点的 `xmlns`、`og:image` 的站点地址（给社交平台抓取用）、
+   `dns-prefetch` 的 `//cdn.jsdelivr.net`（纯提示，见「性能优化 · 国内访问」）。
 8. **降级**：`@supports not (backdrop-filter…)` 换成实色玻璃（Firefox 可用）；`prefers-reduced-motion`
    关掉漂移、打字机逐字、位移与 View Transitions；`@view-transition { navigation: auto }` 只被支持
    的浏览器采用，其余静默忽略。
+
+## 性能优化（2026-11-28 轮）
+
+目标：首访 gzip ≤45KB、二次访问近零请求，同时不改玻璃质感、不动任何交互。产物已入库，源文件全部
+保留——改 JS/CSS/头像后跑一次 `node tools/build.mjs`。
+
+### 首访体积与请求数（本地 gzip -9 服务 + Playwright，禁用 SW）
+
+| 页面 | 优化前 transfer | 优化后 transfer | 优化后 raw | 请求数 前→后 |
+| --- | --- | --- | --- | --- |
+| index.html | 92.8 KB | **32.8 KB** | 110.9 KB | 5 → 5 |
+| posts.html | 93.0 KB | **33.0 KB** | 111.9 KB | 5 → 5 |
+| about.html | 93.7 KB | **40.5 KB** | 121.8 KB | 5 → 6 |
+| post-two-pointers.html | 94.7 KB | **34.8 KB** | 113.4 KB | 5 → 5 |
+| post-cache-aside.html | 94.5 KB | **34.5 KB** | 112.5 KB | 5 → 5 |
+| post-http2.html | 94.1 KB | **34.2 KB** | 111.6 KB | 5 → 5 |
+| post-ios-glass.html | 94.3 KB | **34.4 KB** | 112.2 KB | 5 → 5 |
+| index.html @390×844 DPR2 | 92.8 KB | **36.8 KB** | — | 5 → 5 |
+
+- 请求数没变（about 多 1 个，因为 hero 头像正好用 192 一档）；省的全在体积上：JS 53.8→26.6 KB、
+  CSS 87.1→59.5 KB、头像 49.9 KB→2.5 KB（96 webp）。`sw.js` 是 load 之后才注册的，gzip 2.1 KB，
+  不计入首屏关键资源。
+- index 首访 gzip 明细：HTML 7.2 + CSS 12.4 + app 8.8 + posts 1.0 + 头像 2.5 = **31.2 KB**（预算 ≤45 KB）。
+- 图片：`avatar-96.webp` 2.5 KB / `avatar-192.webp` 6.5 KB（quality 82），jpg 兜底 3.4 / 8.9 KB；
+  原 48.8 KB 的 `avatar.jpg` 只留给 `og:image`，页面里不再引用。
+- head 的 preload 按 DPR 分两条（`min-resolution:1.5dppx` → 192，否则 96），带 `type="image/webp"`
+  与 `fetchpriority`，避免 DPR1 下预载了不用的 2x。
+
+### 限速实测（CDP `Network.emulateNetworkConditions`：1.6 Mbps / 150ms）
+
+| 指标（index.html） | 优化前 | 优化后 |
+| --- | --- | --- |
+| FCP 1440×900 | 1132 ms | **904 ms** |
+| FCP 390×844 | 848 ms | **728 ms** |
+| LCP（LCP 元素即首屏标题，与 FCP 同帧） | 1132 / 848 ms | **904 / 728 ms** |
+| CLS | 0.0015 | **0.0012** |
+
+### Service Worker 策略（`sw.js`）
+
+- **注册**：`app.js` 的 `initSW()` 在 `load` 后 `navigator.serviceWorker.register('sw.js')`，相对路径
+  适配 `/blog/` 子路径；非 http(s)（`file://`）或注册失败一律静默跳过。
+- **版本**：`tools/build.mjs` 写进 `/* @build-version-start */ 2026-11-28-35a6d45f /* @build-version-end */`
+  （本地日期 + `app.min.js` 的 sha256 前 8 位）。`CACHE_NAME = sinley-blog-<version>`；`activate` 时
+  删掉所有其它 `sinley-blog-*` 旧缓存，再 `clients.claim()`。
+- **预缓存 20 条**：7 个页面、`style.min.css`、`app.min.js`、`posts.min.js`、5 个图标、4 个头像变体。
+- **导航请求 network-first**：3s 超时回落缓存；离线时回落 `index.html`（缓存里没有就返回内联离线页）。
+  HTML 永远先问网络，所以不会出现长期陈旧。
+- **静态资源 stale-while-revalidate**：缓存命中立刻返回，后台 `waitUntil` 更新；缓存缺失时直接走网络。
+- **二次访问实测**：`navigator.serviceWorker.controller` 存在，4 个静态资源 `transferSize` 全 0，
+  只剩文档本身 23.7 KB 走网络（network-first 的预期代价）；离线打开 about.html 返回 200。
+
+### 构建
+
+```bash
+# 一次性：工具装在站点外，站点本身仍然零依赖
+npm i --prefix /root/.build-tools clean-css-cli terser
+node tools/build.mjs          # 跑在 /sdcard/work1/blog
+```
+
+`tools/build.mjs` 做四件事：clean-css（`-O1`）出 `style.min.css`、terser（`-c -m --comments false`）
+出两个 `*.min.js`、缺图时用 Pillow 生成头像变体、按 `app.min.js` 哈希戳 SW 版本号。HTML 不做结构重排，
+只删注释与空行（跳过 `pre / script / style / textarea`，保留缩进），保证仍然可读。脚本末尾打印
+raw/gzip 体积表与 index 首访预算，并自带门禁：`.nojekyll` 存在、7 页 `href="/` 与 `src="/` 为 0
+（协议相对 `//cdn.jsdelivr.net` 白名单）、没有页面还在引用未压缩的 CSS/JS。
+
+### 国内访问
+
+- **主线路**：GitHub Pages，`https://lynx-cs.github.io/blog/`（站点在子路径，全站相对路径，无 `/` 开头）。
+- **备用线路**：jsDelivr 只加速静态文件、不替代 HTML，例如
+  `https://cdn.jsdelivr.net/gh/lynx-Cs/blog@main/assets/css/style.min.css`。head 里只有一条
+  `<link rel="dns-prefetch" href="//cdn.jsdelivr.net">` 作为线路提示，运行时不请求第三方。
+- **实测结论**：从测试环境看 jsDelivr 反而比 Pages 更慢（节点回源 + 未命中缓存），所以只作应急备用，
+  不作默认线路；真要切，也建议只切 CSS/JS 这两个静态文件。
+- 头像已本地化、无字体 CDN、无第三方脚本，首屏 gzip 31–41 KB，弱网也能在 1s 级出首字。
 
 ## 可访问性
 
@@ -190,7 +270,9 @@ JS 仍然是完整站点，并且 `file://` 打开不会出现闪烁补位。
    与列表页 chips 的 `.chip__count`；新增分类要同时改这两处。
 4. **个人信息**：姓名、bio、chips、时间线、简历卡分别在 `index.html`、`about.html`；
    **联系方式的值是密文**，改值要按「联系方式：前端加密」一节重新加密后替换 `app.js` 的 `VAULT`。
-5. **头像**：替换 `assets/img/avatar.jpg`（保持正方形，96/120/32/28 四个尺寸靠 CSS 缩放）。
+5. **头像**：替换 `assets/img/avatar.jpg`（保持正方形，用 640×640 以上），然后 `node tools/build.mjs`
+   会重新生成 `avatar-96/192.webp` 与 jpg 兜底；页面里所有头像都是 `<picture>`（1x=96 / 2x=192，
+   about 大图固定 192），尺寸仍由 CSS 控制。
 6. **配色**：只改 `@layer base` 里的 CSS 变量，别在各组件里写死颜色。
 
 ## 联系方式：前端加密
@@ -350,8 +432,48 @@ cd /root/.shots && node vault_verify.js      # 29 项断言，1440×900 + 390×8
   但 `file://` 的 `sessionStorage` 在某些实现里会抛异常，代码里 `try/catch` 后降级为「仅内存」，
   表现是「刷新或跳页要重新输入姓名」，其余功能不受影响。
 
+### 性能优化轮（Playwright 实测，2026-11-28）
+
+```
+cd /root/.shots
+node perf.js        # 7 页首访体积/请求数、限速 FCP/LCP/CLS、SW 二次访问与离线、
+                    # about 解锁、Ctrl+K 搜索、390 抽屉、#boot 退场、深浅双主题截图
+node drawer.js      # 抽屉 before/after 逐字段对照（排除「改造引入」的怀疑）
+node overflow.js    # 7 页 × 1440/390/360 × 深/浅：横向溢出与 console error
+# 服务：/root/.shots/gzip-server.mjs（gzip -9）+ 基线副本 /tmp/baseline-blog 跑 8098 做对照
+```
+
+| # | 验收点 | 实测 |
+| --- | --- | --- |
+| 1 | 首访 transferSize / 请求数（禁用 SW） | 92.8→32.8 KB（index）、93.7→40.5 KB（about）；请求数 5→5（about 5→6），7 页全部 console 0 |
+| 2 | 限速 1.6 Mbps / 150 ms 的 FCP | 1440：1132→**904 ms**；390：848→**728 ms**，均 <2s |
+| 3 | 限速下 CLS | **0.0012**（门限 0.05） |
+| 4 | SW 二次访问 | `controller` 存在，4 个静态资源 `transferSize` 全 0，导航 23.7 KB 走网络；离线 about.html 200 |
+| 5 | about 输入「陈华」 | 5/5 卡解锁、5/5 值已填、提示「已解锁」 |
+| 6 | Ctrl+K 搜索「缓存」 | 1 条命中，Esc 后浮层 `hidden` |
+| 7 | 390 抽屉 | 点开后 `aria-expanded=true`、`.sidebar.is-open`、`transform:none`、首项可见；关闭复位——与基线逐字段一致 |
+| 8 | `#boot` 开场动画 | 首帧在、`is-out` 后 440 ms `removeChild`；`img.boot__avatar.currentSrc = avatar-96.webp` 且 `naturalWidth=96` |
+| 9 | 页脚 build 标记 | `build 2026-11-27` 仍在 7 页 |
+| 10 | 视觉回归 | 1440/390 × 深/浅 × index/about/post 共 32 张截图，与基线逐像素比对：差异 >15/255 的像素占比 ≤0.13%（只在头像缩放边缘），`read_image` 目检 index / about 联系区 / post 三页：玻璃层、间距、清晰度无损 |
+| 11 | 横向溢出 / console | 7 页 × 1440、390、360 × 深/浅 = 42 态，`scrollWidth === clientWidth` 42/42，console error 0、pageerror 0 |
+| 12 | `.nojekyll` / 相对路径 | 存在；`grep 'href="/\|src="/'` 唯一命中是 `//cdn.jsdelivr.net` 的协议相对写法（已白名单），绝对路径 0 |
+
+截图：`/root/.shots/perf/v-{old,new}-{1440,390}-{dark,light}-{index,about,post-two-pointers}.png`
+（about 另有 `-contact.png` 联系区），SW 二次访问与离线图 `sw-second-visit.png`、`sw-offline-about.png`。
+
+复测时踩到的两个坑，记下来：
+
+- **测 SW 的服务器必须发 gzip 且带 `no-store`**：`python3 -m http.server` 不压缩，`transferSize`
+  会退化成 raw 体积，看起来像「优化没生效」；带长缓存又会让第二次访问测不准。基线/优化版都用
+  `/root/.shots/gzip-server.mjs`。
+- **点击汉堡按钮要等 `#boot` 退场**：开场动画那 0.9–2.5 s 内遮罩在最上层，`page.click` 虽然会等
+  可操作性，但和动画计时器抢跑时会读到 `aria-expanded=false`，误判成「抽屉坏了」。等 2 s 再点，
+  前后两版行为完全一致。
+
 ## 部署
 
 - 仓库：https://github.com/lynx-Cs/blog
-- 线上：https://blog-9q3.pages.dev
-- 发布：`CLOUDFLARE_ACCOUNT_ID=dbb57575b2cbc02403db121382a6f7d5 npx wrangler pages deploy . --project-name blog --branch main`
+- 访问：https://lynx-cs.github.io/blog/ （GitHub Pages，源码在 `main` 分支根目录；站点位于 `/blog/` 子路径，所有链接均为相对路径）
+- 更新方式：本地改完 → `git commit` → `git push origin main`，GitHub Pages 自动重建，无需手工部署命令
+- 历史：早期曾用 Cloudflare Pages（项目 `blog`、`blog-9q3.pages.dev`），现已不再发布到该处；`_headers` 是那段时期的遗留文件，GitHub Pages 不读取
+- 本地预览：`python3 -m http.server 8099`，或压缩测量用 `node /root/.shots/gzip-server.mjs /sdcard/work1/blog 8123`

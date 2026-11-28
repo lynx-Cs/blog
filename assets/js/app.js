@@ -1637,6 +1637,21 @@
     apply(false);
   }
 
+  /* ------------------------------------------------------------ SW -- */
+  /* 二次访问零请求：sw.js 与页面同目录，register("sw.js") 相对解析，
+     在 /blog/ 子路径下也落在正确 scope；file:// 与不支持的环境静默跳过。 */
+  function initSW() {
+    if (!("serviceWorker" in navigator)) return;
+    if (location.protocol !== "http:" && location.protocol !== "https:") return;
+    var reg = function () {
+      try {
+        navigator.serviceWorker.register("sw.js").catch(function () {});
+      } catch (err) {}
+    };
+    if (doc.readyState === "complete") reg();
+    else window.addEventListener("load", reg, { once: true });
+  }
+
   /* ------------------------------------------------------------ 启动 -- */
   function boot() {
     initTheme();
@@ -1655,6 +1670,7 @@
     initFilters();
     initTransitions();
     initPauseAnim();
+    initSW();
   }
 
   if (doc.readyState === "loading") {

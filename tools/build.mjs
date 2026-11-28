@@ -7,7 +7,7 @@
  * 做四件事：
  *  1) 图片：缺 assets/img/avatar-{96,192}.{webp,jpg} 时用 Pillow 从 avatar.jpg 生成；
  *  2) 压缩：style.css → style.min.css、app.js/posts.js → *.min.js；
- *  3) 版本：把 2026-11-28-<app.min.js 前 8 位 hash> 注入 sw.js；
+ *  3) 版本：把 2026-11-28-<app.min.js + sw.js 前 8 位 hash> 注入 sw.js；
  *  4) 体检：HTML 只做无风险清理（注释 / 空行），并打印体积表。
  *
  * 只依赖站点外已装的 clean-css-cli / terser（不写进站点依赖）：
@@ -96,9 +96,17 @@ function buildJs(src, out) {
 
 /* -------------------------------------------------------------- 3. SW 版本 -- */
 function stampSW() {
+  /* 哈希 = app.min.js + sw.js 自身（版本行先抹平，避免自我递归）。
+     只哈希 app.min.js 时，改 sw.js 而不改 app.js 会得到同一个 VERSION，
+     新 SW 装上了却复用旧缓存名 —— 这里必须包含 sw.js 的内容。 */
+  const swBody = fs
+    .readFileSync(abs("sw.js"), "utf8")
+    .replace(/const VERSION = "[^"]*";/, 'const VERSION = "";');
   const hash = crypto
     .createHash("sha256")
     .update(fs.readFileSync(abs("assets/js/app.min.js")))
+    .update("\n")
+    .update(swBody)
     .digest("hex")
     .slice(0, 8);
   const d = new Date();

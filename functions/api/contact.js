@@ -17,8 +17,16 @@
  *    SITE_ORIGIN        允许的源，如 https://blog.example.com（可逗号分隔多个）
  *    EMAIL              可选；没有 RESEND_API_KEY 时回退到 Cloudflare Email Service
  *                       绑定（wrangler.toml: [[send_email]] / binding "EMAIL"）
+ *    DB                 可选；D1 绑定（变量名必须是 DB）。没有任何发信通道时，
+ *                       留言落库到 contact_messages 表，仍返回 200 { ok: true, queued: true }
  *
- * 返回：{ ok: true } 或 { ok: false, error: "..." }，全部 JSON。
+ * 投递三级策略（按顺序尝试，都没有可用通道才算失败）：
+ *   1) RESEND_API_KEY → Resend HTTP API 发信（优先）；
+ *   2) EMAIL 绑定 → Cloudflare Email Service 发信；
+ *   3) DB（D1）→ 写 contact_messages 表，返回 { ok: true, queued: true }；
+ *   4) 三者都没有（或 D1 写入异常）→ { ok: false, error } 502，前端提示改用邮件兜底。
+ *
+ * 返回：{ ok: true } / { ok: true, queued: true } / { ok: false, error: "..." }，全部 JSON。
  * ========================================================================== */
 
 const MAX_BODY = 16 * 1024;
@@ -100,8 +108,12 @@ async function sendWithResend(env, fields, text) {
   }
 }
 
+function hasEmailBinding(env) {
+  return !!env.EMAIL && typeof env.EMAIL.send === "function";
+}
+
 async function sendWithBinding(env, fields, text) {
-  if (!env.EMAIL || typeof env.EMAIL.send !== "function") {
+  if (!hasEmailBinding(env)) {
     throw new Error("没有可用的发信通道（缺 RESEND_API_KEY 或 EMAIL 绑定）");
   }
   await env.EMAIL.send({
@@ -111,6 +123,28 @@ async function sendWithBinding(env, fields, text) {
     text,
     replyTo: fields.email
   });
+}
+
+/* 第三级：没有发信通道时落库。表结构见 cloudflare/pages/contact-schema.sql。
+   参数化绑定，字段长度已在上面校验 / 截断；任何异常都吞掉并返回 false，
+   由调用方回落到「发信失败」提示，接口绝不以 500 结束。 */
+async function saveToDb(env, fields, request) {
+  if (!env.DB || typeof env.DB.prepare !== "function") return false;
+  try {
+    const ip = (request.headers.get("CF-Connecting-IP") || "").slice(0, 64);
+    const ua = (request.headers.get("User-Agent") || "").slice(0, 300);
+    await env.DB.prepare(
+      "INSERT INTO contact_messages (name, email, topic, message, ip, ua) VALUES (?, ?, ?, ?, ?, ?)"
+    )
+      .bind(fields.name, fields.email, fields.topic || "其他", fields.message, ip, ua)
+      .run();
+    return true;
+  } catch (err) {
+    try {
+      console.error("[contact] D1 落库失败：", err && err.message ? err.message : String(err));
+    } catch (e) {}
+    return false;
+  }
 }
 
 export async function onRequestPost(context) {
@@ -179,14 +213,37 @@ export async function onRequestPost(context) {
   }
 
   const text = buildText(fields);
-  try {
-    if (env.RESEND_API_KEY) await sendWithResend(env, fields, text);
-    else await sendWithBinding(env, fields, text);
-  } catch (err) {
-    return json({ ok: false, error: "发信失败，请稍后再试" }, 502);
+  let failure = null;
+
+  if (env.RESEND_API_KEY) {
+    try {
+      await sendWithResend(env, fields, text);
+      return json({ ok: true });
+    } catch (err) {
+      failure = err;
+    }
   }
 
-  return json({ ok: true });
+  if (hasEmailBinding(env)) {
+    try {
+      await sendWithBinding(env, fields, text);
+      return json({ ok: true });
+    } catch (err) {
+      failure = failure || err;
+    }
+  }
+
+  if (await saveToDb(env, fields, request)) {
+    return json({ ok: true, queued: true });
+  }
+
+  try {
+    console.error(
+      "[contact] 没有可用的发信通道，留言未保存：",
+      failure && failure.message ? failure.message : "缺 RESEND_API_KEY / EMAIL / DB"
+    );
+  } catch (e) {}
+  return json({ ok: false, error: "发信失败，请稍后再试" }, 502);
 }
 
 /* 预检（迁 CF Pages 后用同源请求其实不会触发，留着方便将来跨域） */

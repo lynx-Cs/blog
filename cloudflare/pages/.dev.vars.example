@@ -11,10 +11,15 @@
 # 对应前端：assets/js/contact.js 的 TURNSTILE_SITE_KEY（占位时不注入脚本，零外部请求）。
 TURNSTILE_SECRET=
 
-# 是否必需：可选，但**发信必须有一个通道**。填了用 Resend HTTP API（推荐）。
+# 是否必需：可选，但**发信必须有通道或落库**。填了用 Resend HTTP API（推荐）。
 # 降级：空值时回退 Cloudflare Email Service 绑定 env.EMAIL（wrangler.toml 的 [[send_email]]）；
-#       两者都没有 → 接口返回 502「发信失败，请稍后再试」，前端提示改用邮件兜底。
+#       两者都没有 → 再试 D1 落库；连 D1 都没有 → 502「发信失败，请稍后再试」，前端改用邮件兜底。
 RESEND_API_KEY=
+
+# D1 绑定 DB（可选）：没有发信通道时用它落库
+# 这不是环境变量，而是 Pages 的 D1 binding：Settings → Functions → D1 bindings，变量名填 DB，
+# 选 waline 库；建表 `npx wrangler d1 execute waline --remote --file=cloudflare/pages/contact-schema.sql`。
+# 本地调试同上，把 .dev.vars 里的 DB 绑定换成 wrangler pages dev --d1 DB=waline。
 
 # 是否必需：必需。收件地址，留言正文会发到这里。
 CONTACT_TO=CS@lynx.us.kg

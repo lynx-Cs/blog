@@ -16,7 +16,9 @@
   "use strict";
 
   var CONTACT_ENDPOINT = "./api/contact";
-  var TURNSTILE_SITE_KEY = "__TURNSTILE_SITE_KEY__";
+  /* 真实 site key（域名 lynx.us.kg / blog-9q3.pages.dev 已在 Turnstile 后台白名单）。
+     留 "__ 占位" 的写法（以 __ 开头或含 __）则 isPlaceholder 判定为占位 → 不渲染控件、零外部请求。 */
+  var TURNSTILE_SITE_KEY = "0x4AAAAAAGWvw0u_IqAMOU9G";
   var TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
   /* 公开邮箱：失败兜底的可点击入口（mailto） */
   var PUBLIC_EMAIL = "CS@lynx.us.kg";
@@ -138,21 +140,43 @@
     else form.removeAttribute("aria-busy");
   }
 
-  function turnstileToken() {
-    if (widgetId === null || !window.turnstile || !window.turnstile.getResponse) return "";
+  /* Turnstile 把 token 同时写在控件内的隐藏 input（name=cf-turnstile-response）上，
+     它是 widgetId 不可用时的权威兜底：getResponse 为空（widgetId 未接住 / 已失效）就读它。 */
+  function tokenInput() {
+    return form.querySelector('input[name="cf-turnstile-response"]');
+  }
+
+  function clearTokenFallback() {
+    var input = tokenInput();
+    if (!input) return;
     try {
-      return window.turnstile.getResponse(widgetId) || "";
-    } catch (e) {
-      return "";
+      input.value = "";
+    } catch (e) {}
+  }
+
+  function turnstileToken() {
+    var token = "";
+    if (widgetId !== null && window.turnstile && typeof window.turnstile.getResponse === "function") {
+      try {
+        token = window.turnstile.getResponse(widgetId) || "";
+      } catch (e) {
+        token = "";
+      }
     }
+    if (!token) {
+      var input = tokenInput();
+      token = (input && input.value) || "";
+    }
+    return token;
   }
 
   function resetTurnstile() {
-    if (widgetId !== null && window.turnstile && window.turnstile.reset) {
-      try {
-        window.turnstile.reset(widgetId);
-      } catch (e) {}
-    }
+    if (!window.turnstile || typeof window.turnstile.reset !== "function") return;
+    try {
+      if (widgetId !== null) window.turnstile.reset(widgetId);
+      /* widgetId 已被 expired/error 回调作废时，全量复位这一个控件，避免用户卡在过期 token */
+      else if (slot && slot.firstChild) window.turnstile.reset();
+    } catch (e) {}
   }
 
   /* 端点不可用（404 / 非 JSON / 5xx）：不抛到控制台，直接把邮件兜底写在状态区 */
@@ -194,12 +218,26 @@
       .then(function (r) {
         /* 只有「2xx + JSON { ok: true }」才算发出；静态宿主返回的 404 HTML 走兜底 */
         if (!r.ok || !r.body || r.body.ok !== true) {
+          /* 服务端有明确原因（如 400「人机校验未通过」）就直接显示原文，不吞成通用文案 */
+          var reason = r.body && typeof r.body.error === "string" ? r.body.error.trim() : "";
+          if (reason) {
+            setBusy(false);
+            setStatus(reason + "，可以重试一次；", "err", true);
+            /* 校验失败/token 过期 → 复位控件，让用户重新过一遍人机校验 */
+            resetTurnstile();
+            return;
+          }
           offline(r.status ? "HTTP " + r.status : "响应异常");
           return;
         }
         form.reset();
         setBusy(false);
-        setStatus("留言已发送，谢谢。我会在一两天内回复。", "ok", false);
+        /* 后端没有发信通道、把留言写进 D1 时返回 { ok: true, queued: true } */
+        if (r.body.queued === true) {
+          setStatus("留言已收到，会尽快回复", "ok", false);
+        } else {
+          setStatus("留言已发送，谢谢。我会在一两天内回复。", "ok", false);
+        }
         resetTurnstile();
       })
       .catch(function () {
@@ -226,25 +264,56 @@
   });
 
   /* ------------------------------------------------------------ Turnstile -- */
-  if (slot && !isPlaceholder(TURNSTILE_SITE_KEY)) {
+  /* sitekey 有效 → 显式 render 到 [data-turnstile-slot]，widgetId 供 getResponse/reset 使用；
+     任何一步失败（脚本被拦、render 抛错、控件自身报错）都只 console.info 一条，
+     提交照旧发出去，由服务端 400「人机校验未通过」文案兜底，不会静默卡死。 */
+  function mountTurnstile() {
+    if (!slot) return;
+    if (isPlaceholder(TURNSTILE_SITE_KEY)) {
+      /* 留 __ 占位则不启用控件：零外部请求 */
+      slot.hidden = true;
+      return;
+    }
+
     var script = document.createElement("script");
     script.src = TURNSTILE_SRC;
     script.async = true;
     script.defer = true;
+    script.onerror = function () {
+      infoOnce("Turnstile 脚本加载失败（网络被拦？），提交将由服务端校验兜底。");
+    };
     script.onload = function () {
-      if (!window.turnstile || !window.turnstile.render) return;
+      if (!window.turnstile || typeof window.turnstile.render !== "function") {
+        infoOnce("Turnstile 未就绪（window.turnstile.render 缺失），提交将由服务端校验兜底。");
+        return;
+      }
       try {
-        widgetId = window.turnstile.render(slot, {
+        /* render 的返回值必须落进外层闭包的 widgetId，getResponse/reset 都靠它 */
+        var renderedId = window.turnstile.render(slot, {
           sitekey: TURNSTILE_SITE_KEY,
           language: "zh-cn",
-          theme: document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark"
+          theme: document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark",
+          "error-callback": function () {
+            /* 控件报错：作废 widgetId 与兜底 token，下次提交不拿陈旧值 */
+            widgetId = null;
+            clearTokenFallback();
+            infoOnce("Turnstile 控件报错（域名未授权或网络被拦），提交将由服务端 400 文案兜底。");
+            return true; /* 返回 true 抑制 Turnstile 自带的弹窗 */
+          },
+          "expired-callback": function () {
+            widgetId = null;
+            clearTokenFallback();
+            infoOnce("Turnstile token 已过期，已允许重新校验。");
+          }
         });
+        widgetId = renderedId === undefined || renderedId === null ? null : renderedId;
       } catch (e) {
         widgetId = null;
+        infoOnce("Turnstile render 失败：" + (e && e.message ? e.message : e) + "，提交将由服务端 400 文案兜底。");
       }
     };
     document.head.appendChild(script);
-  } else if (slot) {
-    slot.hidden = true;
   }
+
+  mountTurnstile();
 })();

@@ -15,9 +15,11 @@
   "use strict";
 
   var WALINE_CONFIG = {
-    serverURL: "__WALINE_SERVER_URL__",
+    /* 线上 Waline on Worker（D1 库 waline）。改这里之后要跑 node tools/build.mjs。 */
+    serverURL: "https://comment.lynx.us.kg",
     lang: "zh-CN",
-    turnstileSiteKey: "__TURNSTILE_SITE_KEY__",
+    /* Turnstile sitekey（后端已配 TURNSTILE_KEY/TURNSTILE_SECRET）；清空即不启用 */
+    turnstileSiteKey: "0x4AAAAAAGWvw0u_IqAMOU9G",
     cdn: "https://cdn.jsdelivr.net/npm/@waline/client@3.5.7/dist/"
   };
 
@@ -63,7 +65,8 @@
   }
 
   /* ---------------------------------------------------------- 未配置状态 -- */
-  if (isPlaceholder(WALINE_CONFIG.serverURL)) {
+  /* 防御分支：serverURL 清空或又被写成 __ 占位符时，评论区退回纯静态，不做外部请求。 */
+  if (!WALINE_CONFIG.serverURL || isPlaceholder(WALINE_CONFIG.serverURL)) {
     showState("评论服务尚未配置（serverURL 占位符）", false);
     infoOnce("WALINE_CONFIG.serverURL 仍是占位符，评论区不加载任何外部脚本。");
     return;
@@ -120,9 +123,12 @@
       login: "enable",
       requiredMeta: ["nick"],
       imageUploader: false,
+      /* 默认表情包从 unpkg 拉，换成同一个 jsDelivr CDN，评论页外部域名只留 jsDelivr + 评论后端 */
+      emoji: ["https://cdn.jsdelivr.net/npm/@waline/emojis@1.1.0/weibo"],
       meta: ["nick", "mail", "link"]
     };
-    if (!isPlaceholder(WALINE_CONFIG.turnstileSiteKey)) {
+    /* 空串或占位符都不传：不传 turnstileKey 时 Waline 不渲染人机校验 */
+    if (WALINE_CONFIG.turnstileSiteKey && !isPlaceholder(WALINE_CONFIG.turnstileSiteKey)) {
       options.turnstileKey = WALINE_CONFIG.turnstileSiteKey;
     }
     try {
@@ -144,7 +150,9 @@
     document.head.appendChild(css);
 
     var js = document.createElement("script");
-    js.src = WALINE_CONFIG.cdn + "waline.js";
+    /* UMD 构建（挂在 window.Waline）；同目录的 waline.js 是 ESM，classic script 直接执行会报
+       "Unexpected token 'export'"，所以这里必须取 waline.umd.js。 */
+    js.src = WALINE_CONFIG.cdn + "waline.umd.js";
     js.async = true;
     js.onload = boot;
     js.onerror = fail;

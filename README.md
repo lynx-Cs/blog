@@ -607,6 +607,9 @@ Cloudflare Pages 未接入。`_headers` 是早期 CF Pages 时期的遗留文件
 - 建项目：Dashboard → Workers & Pages → Create → Pages → 连接 `lynx-Cs/blog`；
   **构建命令留空**，**构建输出目录填 `/`**（产物已提交，不需要 CI 构建）；
 - Functions 自动生效：仓库根的 `functions/` 会被识别，`POST /api/contact` 直接可用；
+- 把 D1 绑定到 Pages 项目：Settings → Functions → D1 bindings，变量名 `DB`，选 waline 库；建表
+  `npx wrangler d1 execute waline --remote --file=cloudflare/pages/contact-schema.sql`。
+  没配 `RESEND_API_KEY` / `EMAIL` 时留言就写进 `contact_messages`，接口仍返回 200（`queued: true`）；
 - 模板文件都在 `cloudflare/`（不参与站点构建，但会入库）：
   - `cloudflare/pages/wrangler.toml` — 只在用 wrangler 管 Pages 项目时需要；Git 集成时可选；
   - `cloudflare/pages/.dev.vars.example` — 本地 `wrangler pages dev` 的环境变量示例；

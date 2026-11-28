@@ -1648,9 +1648,34 @@
   function initSW() {
     if (!("serviceWorker" in navigator)) return;
     if (location.protocol !== "http:" && location.protocol !== "https:") return;
+    // 新 SW 装好就让它接管，避免旧 SW 卡住导航（注册失败一律静默）
+    var promote = function (worker) {
+      if (!worker) return;
+      try {
+        var ping = function () {
+          if (worker.state !== "installed") return;
+          try {
+            worker.postMessage({ type: "SKIP_WAITING" });
+          } catch (err) {}
+        };
+        worker.addEventListener("statechange", ping);
+        ping();
+      } catch (err) {}
+    };
     var reg = function () {
       try {
-        navigator.serviceWorker.register("sw.js").catch(function () {});
+        navigator.serviceWorker
+          .register("sw.js")
+          .then(function (registration) {
+            if (!registration) return;
+            promote(registration.installing || registration.waiting);
+            try {
+              registration.addEventListener("updatefound", function () {
+                promote(registration.installing);
+              });
+            } catch (err) {}
+          })
+          .catch(function () {});
       } catch (err) {}
     };
     if (doc.readyState === "complete") reg();

@@ -3975,3 +3975,13 @@ html[data-theme="dark"] body {
 .site-toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:120;transform:translate(-50%,12px);padding:10px 16px;border-radius:999px;border:1px solid var(--glass-border);background:rgba(16,18,30,.88);color:#eef1f8;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s var(--ease),transform .25s var(--ease);max-width:min(92vw,420px);text-align:center}
 .site-toast.is-show{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.float-tools,.site-toast{transition:none}}
+
+/* 轻量交互：打字机可点换句 / 头像旋转 / 名片 tilt 平滑 / 胶囊按压回弹（只动 transform/opacity） */
+.hero__type{cursor:pointer}
+.idcard{transition:transform .35s var(--ease-out)}
+.idcard__avatar{cursor:pointer}
+.idcard__avatar.is-spin{animation:avatar-spin .7s var(--ease-out)}
+@keyframes avatar-spin{from{transform:rotate(0) scale(1)}55%{transform:rotate(200deg) scale(1.06)}to{transform:rotate(360deg) scale(1)}}
+.contact-pill{transition:transform .18s var(--ease)}
+.contact-pill:active{transform:scale(.94)}
+@media (prefers-reduced-motion:reduce){.idcard,.contact-pill{transition:none}.idcard__avatar.is-spin{animation:none}}

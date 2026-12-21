@@ -187,68 +187,80 @@
     var out = $(".hero__type-text", host);
     var caret = $(".caret", host);
     if (!out) return;
-    var lines = (host.getAttribute("data-lines") || "For what?")
-      .split("|")
-      .map(function (s) {
-        return s.trim();
-      })
-      .filter(Boolean);
-    if (!lines.length) lines = ["For what?"];
-    // 一言 API（国内节点，失败/超时静默保留本地股市文案）；随机取文学/诗词/哲学类
-    if (window.fetch) {
-      var ctrl = window.AbortController ? new AbortController() : null;
-      var kill = ctrl ? setTimeout(function () { ctrl.abort(); }, 3500) : 0;
-      fetch("https://v1.hitokoto.cn/?encode=text&c=" + "dik"[Math.floor(Math.random() * 3)], ctrl ? { signal: ctrl.signal } : {})
-        .then(function (r) { return r.ok ? r.text() : ""; })
-        .then(function (t) {
-          clearTimeout(kill);
-          t = (t || "").trim();
-          if (t && t.length <= 60 && lines.indexOf(t) < 0) lines.push(t);
-        })
-        .catch(function () { clearTimeout(kill); });
-    }
-
-    // reduced-motion：直接显示第一条，不逐字、不留光标
-    if (isReduced()) {
-      out.textContent = lines[0];
-      if (caret) caret.style.display = "none";
-      return;
-    }
-    // 单行循环：逐字打出 → 停 1.6s → 逐字退格 → 下一条（高度由 CSS clamp 预留）
-    var li = 0;
-    var ci = 0;
-    var dir = 1;
     var timer = 0;
+    var gen = 0; /* 点击换句时递增，作废旧的异步回调 */
+    var pending = null; /* 预取的下一句 Promise */
 
-    function step() {
-      var line = lines[li];
-      if (dir > 0) {
-        ci++;
-        out.textContent = line.slice(0, ci);
-        if (ci >= line.length) {
-          dir = -1;
-          timer = setTimeout(step, 1600);
+    /* 纯网络文案：一言 API 随机取文学/诗词/哲学，超 60 字或失败退避重试，无本地保底 */
+    function fetchLine() {
+      var attempt = 0;
+      function once() {
+        var ctrl = window.AbortController ? new AbortController() : null;
+        var kill = ctrl ? setTimeout(function () { ctrl.abort(); }, 4000) : 0;
+        return fetch(
+          "https://v1.hitokoto.cn/?encode=text&c=" + "dik"[Math.floor(Math.random() * 3)],
+          ctrl ? { signal: ctrl.signal } : {}
+        )
+          .then(function (r) {
+            clearTimeout(kill);
+            if (!r.ok) throw new Error(r.status);
+            return r.text();
+          })
+          .then(function (t) {
+            t = (t || "").trim();
+            if (!t || t.length > 60) throw new Error("bad line");
+            return t;
+          })
+          .catch(function (err) {
+            clearTimeout(kill);
+            attempt++;
+            var wait = Math.min(800 * Math.pow(2, attempt - 1), 5000);
+            return new Promise(function (res) { setTimeout(res, wait); }).then(once);
+          });
+      }
+      return once();
+    }
+    function nextLine() {
+      if (!pending) pending = fetchLine();
+      var p = pending;
+      pending = null;
+      return p;
+    }
+
+    function show(line, my) {
+      if (my !== gen) return;
+      pending = fetchLine(); /* 展示当前句时预取下一句 */
+      if (isReduced()) {
+        out.textContent = line;
+        if (caret) caret.style.display = "none";
+        return;
+      }
+      var ci = 0;
+      var dir = 1;
+      (function step() {
+        if (my !== gen) return;
+        if (doc.hidden) { timer = setTimeout(step, 400); return; }
+        if (dir > 0) {
+          ci++;
+          out.textContent = line.slice(0, ci);
+          if (ci >= line.length) { dir = -1; timer = setTimeout(step, 2200); return; }
+          timer = setTimeout(step, 62 + Math.random() * 44);
           return;
         }
-        timer = setTimeout(step, 62 + Math.random() * 44);
-        return;
-      }
-      ci--;
-      out.textContent = line.slice(0, Math.max(0, ci));
-      if (ci <= 0) {
-        dir = 1;
-        li = (li + 1) % lines.length;
-        timer = setTimeout(step, 240);
-        return;
-      }
-      timer = setTimeout(step, 26);
+        ci--;
+        out.textContent = line.slice(0, Math.max(0, ci));
+        if (ci <= 0) { advance(); return; }
+        timer = setTimeout(step, 24);
+      })();
     }
-
-    doc.addEventListener("visibilitychange", function () {
+    function advance() {
+      var my = ++gen;
       clearTimeout(timer);
-      if (!doc.hidden) timer = setTimeout(step, 400);
-    });
-    timer = setTimeout(step, 500);
+      out.textContent = "…";
+      nextLine().then(function (line) { show(line, my); });
+    }
+    host.addEventListener("click", advance);
+    advance();
   }
 
 
@@ -714,7 +726,6 @@
   var LOCKED_LABEL = {
     wechat: "微信（需解锁）",
     qq: "QQ（需解锁）",
-    tg: "Telegram（需解锁）",
     linuxdo: "linux.do（需解锁）"
   };
 
@@ -769,7 +780,7 @@
       });
   }
 
-  /* 解密结果 → 展示模型。tg 的展示值补 @，跳转链接由字段现拼，源码里没有明文。 */
+  /* 解密结果 → 展示模型。跳转链接由字段现拼，源码里没有明文。 */
   function vaultMap(d) {
     var s = function (v) {
       return v == null ? "" : String(v);
@@ -782,13 +793,6 @@
         copy: s(d.qq),
         label: "QQ 号",
         href: "https://wpa.qq.com/msgrd?v=3&uin=" + encodeURIComponent(s(d.qq)) + "&site=qq&menu=yes"
-      },
-      tg: {
-        name: "Telegram",
-        value: "@" + s(d.tg),
-        copy: "@" + s(d.tg),
-        label: "Telegram 号",
-        href: "https://t.me/" + encodeURIComponent(s(d.tg))
       },
       linuxdo: {
         name: "linux.do",
@@ -1786,6 +1790,60 @@
     else window.addEventListener("load", reg, { once: true });
   }
 
+
+  /* ------------------------------------------------------ 轻量交互 -- */
+  /* 名片 tilt + 按钮磁吸：仅桌面精确指针，rAF 节流，只写 transform；
+     头像点击旋转 + toast。reduced-motion 全部关闭，无常驻动画循环。 */
+  function initPlay() {
+    var avatar = $(".idcard__avatar");
+    if (avatar) {
+      var clicks = 0;
+      var msgs = ["你好，我是 SinleyCoooper", "别戳了，头发会乱", "再戳就转晕了", "好吧，你赢了"];
+      avatar.addEventListener("click", function () {
+        clicks++;
+        if (!isReduced()) {
+          avatar.classList.remove("is-spin");
+          void avatar.offsetWidth;
+          avatar.classList.add("is-spin");
+        }
+        toast(msgs[Math.min(clicks - 1, msgs.length - 1)]);
+      });
+    }
+    if (isReduced() || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    var card = $(".idcard");
+    if (card) {
+      var raf = 0, px = 0, py = 0;
+      card.addEventListener("pointermove", function (e) {
+        px = e.clientX; py = e.clientY;
+        if (raf) return;
+        raf = requestAnimationFrame(function () {
+          raf = 0;
+          var r = card.getBoundingClientRect();
+          var x = (px - r.left) / r.width - 0.5;
+          var y = (py - r.top) / r.height - 0.5;
+          card.style.transform =
+            "perspective(900px) rotateX(" + (-y * 4).toFixed(2) + "deg) rotateY(" + (x * 5).toFixed(2) + "deg)";
+        });
+      }, { passive: true });
+      card.addEventListener("pointerleave", function () { card.style.transform = ""; }, { passive: true });
+    }
+    $$(".idcard__actions .btn").forEach(function (btn) {
+      var raf = 0, px = 0, py = 0;
+      btn.addEventListener("pointermove", function (e) {
+        px = e.clientX; py = e.clientY;
+        if (raf) return;
+        raf = requestAnimationFrame(function () {
+          raf = 0;
+          var r = btn.getBoundingClientRect();
+          var x = (px - r.left - r.width / 2) / r.width;
+          var y = (py - r.top - r.height / 2) / r.height;
+          btn.style.transform = "translate(" + (x * 6).toFixed(1) + "px," + (y * 4 - 2).toFixed(1) + "px)";
+        });
+      }, { passive: true });
+      btn.addEventListener("pointerleave", function () { btn.style.transform = ""; }, { passive: true });
+    });
+  }
+
   /* --------------------------------------------------- 目录折叠（窄屏） -- */
   /* 文章页的 <details data-toc> 承载「本页目录」：≥1280px 恒展开（CSS 隐藏 summary），
      ≤1279px 默认收起成一条 44px 高的抽屉头，点一下展开。只有极少行，且不碰 initToc 的滚动高亮。 */
@@ -1808,6 +1866,7 @@
     initPointerGlow();
     initReveal();
     initTyping();
+    initPlay();
     initVisitor();
     initProgress();
     initToc();

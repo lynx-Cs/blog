@@ -1,33 +1,4 @@
-/* ============================================================================
- * functions/api/contact.js — 留言表单的后端（Cloudflare Pages Function）
- *
- * 部署在 Cloudflare Pages 上时自动生效：静态站与 /api/contact 同源，
- *   前端（contact.html 的 <form action="api/contact"> 与 assets/js/contact.js 的
- *   CONTACT_ENDPOINT = "./api/contact"）直接 POST 到这里，不需要任何第三方表单服务。
- *
- * 静态托管（无 Functions 运行时）时本文件不参与运行，前端收到 404 / 非 JSON 后
- *   自己降级成「直接发邮件」提示，不会崩。若需要第三方转发兜底，把前端
- *   CONTACT_ENDPOINT 换成 Formspree 的 https://formspree.io/f/<id> 即可，字段名一致。
- *
- * 需要配置的环境变量（Pages 项目 → Settings → Environment variables）：
- *    TURNSTILE_SECRET   可选；填了就强制校验 Turnstile token
- *    RESEND_API_KEY     可选；有则用 Resend HTTP API 发信（推荐）
- *    CONTACT_TO         收件地址
- *    CONTACT_FROM       发件地址（Resend 需已验证域名）
- *    SITE_ORIGIN        允许的源，如 https://blog.example.com（可逗号分隔多个）
- *    EMAIL              可选；没有 RESEND_API_KEY 时回退到 Cloudflare Email Service
- *                       绑定（wrangler.toml: [[send_email]] / binding "EMAIL"）
- *    DB                 可选；D1 绑定（变量名必须是 DB）。没有任何发信通道时，
- *                       留言落库到 contact_messages 表，仍返回 200 { ok: true, queued: true }
- *
- * 投递三级策略（按顺序尝试，都没有可用通道才算失败）：
- *   1) RESEND_API_KEY → Resend HTTP API 发信（优先）；
- *   2) EMAIL 绑定 → Cloudflare Email Service 发信；
- *   3) DB（D1）→ 写 contact_messages 表，返回 { ok: true, queued: true }；
- *   4) 三者都没有（或 D1 写入异常）→ { ok: false, error } 502，前端提示改用邮件兜底。
- *
- * 返回：{ ok: true } / { ok: true, queued: true } / { ok: false, error: "..." }，全部 JSON。
- * ========================================================================== */
+/* functions/api/contact.js — 留言后端（Pages Function）。投递顺序：Resend → EMAIL 绑定 → D1 落库(queued)。环境变量见 README。 */
 
 const MAX_BODY = 16 * 1024;
 const TOPICS = ["合作", "纠错", "提问", "其他"];

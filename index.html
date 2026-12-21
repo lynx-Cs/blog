@@ -21,8 +21,28 @@
 </script>
 <link rel="preload" as="image" href="assets/img/avatar-192.webp" type="image/webp" fetchpriority="high" media="(min-resolution: 1.5dppx)">
 <link rel="preload" as="image" href="assets/img/avatar-96.webp" type="image/webp" fetchpriority="high" media="(max-resolution: 1.49dppx)">
-<link rel="dns-prefetch" href="//cdn.jsdelivr.net">
-<meta property="og:image" content="https://lynx-cs.github.io/blog/assets/img/avatar.jpg">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/img/avatar-96.jpg" sizes="96x96" type="image/jpeg">
+<link rel="apple-touch-icon" href="assets/img/avatar-192.jpg">
+<link rel="alternate" type="application/rss+xml" title="SinleyCoooper · 文章" href="https://lynx.us.kg/feed.xml">
+<link rel="canonical" href="https://lynx.us.kg/">
+<meta property="og:site_name" content="SinleyCoooper">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="SinleyCoooper · 后端 / 算法 / 系统设计">
+<meta property="og:description" content="SinleyCoooper 的个人博客：算法、架构、数据库与系统设计的实践记录。">
+<meta property="og:url" content="https://lynx.us.kg/">
+<meta property="og:image" content="https://lynx.us.kg/assets/img/avatar.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="SinleyCoooper 的头像">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SinleyCoooper · 后端 / 算法 / 系统设计">
+<meta name="twitter:description" content="SinleyCoooper 的个人博客：算法、架构、数据库与系统设计的实践记录。">
+<meta name="twitter:image" content="https://lynx.us.kg/assets/img/avatar.jpg">
+<meta name="twitter:image:alt" content="SinleyCoooper 的头像">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
 <link rel="stylesheet" href="assets/css/style.min.css">
 </head>
 <body id="top">
@@ -125,10 +145,10 @@
         </filter>
       </svg>
       <div class="hero__refract" aria-hidden="true"></div>
-      <p class="hero__eyebrow">SinleyCoooper / Blog</p>
-      <p class="hero__type" data-typing data-lines="For what?|打怪升级的记录吧|Keep shipping, keep learning">
-        <span class="sr-only">For what? 打怪升级的记录吧。Keep shipping, keep learning。</span>
-        <span class="hero__type-text" aria-hidden="true">For what?</span><span class="caret" aria-hidden="true"></span>
+      <p class="hero__eyebrow">SinleyCoooper / Blog<span class="hero__greeting" data-greeting></span></p>
+      <p class="hero__type" data-typing data-lines="牛市不言顶，熊市不言底|截断亏损，让利润奔跑|市场永远是对的，错的是仓位|不预测，只跟随；不贪婪，先保本">
+        <span class="sr-only">牛市不言顶，熊市不言底。截断亏损，让利润奔跑。市场永远是对的，错的是仓位。不预测，只跟随；不贪婪，先保本。</span>
+        <span class="hero__type-text" aria-hidden="true">牛市不言顶，熊市不言底</span><span class="caret" aria-hidden="true"></span>
       </p>
       <div class="idcard glass--strong reveal">
         <picture>
@@ -188,6 +208,17 @@
         <a class="recent__row" href="post-http2.html"><span class="recent__date">2026-09-18</span><span class="recent__title">HTTP/2 multiplexing 到底解决了什么</span><span class="recent__cat">网络</span></a>
         <a class="recent__row" href="post-ios-glass.html"><span class="recent__date">2026-08-30</span><span class="recent__title">把 Liquid Glass 做进网页：折射、模糊与性能预算</span><span class="recent__cat">工具</span></a>
     </div>
+    <section class="visitor-tools glass--flat reveal" aria-labelledby="visitor-title">
+      <div>
+        <h2 id="visitor-title">逛一逛</h2>
+        <p>随机抽一篇、分享本站，或去看看友情链接。收藏只存在你的浏览器里。</p>
+      </div>
+      <div class="visitor-tools__actions">
+        <button type="button" class="btn btn--primary" data-random-post>随机文章</button>
+        <button type="button" class="btn" data-share>分享本站</button>
+        <a class="btn" href="about.html#friends">友情链接</a>
+      </div>
+    </section>
     </main>
   </div>
 <footer class="site-footer">
@@ -203,6 +234,7 @@
       <nav class="footer-card__links" aria-label="页脚导航">
         <a href="posts.html">全部文章</a>
         <a href="about.html">关于</a>
+        <a href="about.html#friends">友情链接</a>
         <a href="about.html#resume">简历</a>
         <a href="#top">回到顶部</a>
       </nav>
@@ -211,7 +243,7 @@
       <span>© 2026 SinleyCoooper</span>
       <span>后端 / 算法 / 系统设计</span>
       <span>纯静态 · 零外部请求</span>
-      <span class="footer-card__build">build <time datetime="2026-11-27">2026-11-27</time></span>
+      <span class="footer-card__build">build <time datetime="2026-12-21">2026-12-21</time></span>
     </div>
     <div class="footer-card__social" role="group" aria-label="联系方式">
       <button type="button" class="is-locked" data-vault-social="wechat" aria-label="微信（需解锁）"><svg class="ic" aria-hidden="true"><use href="#ic-wechat"/></svg></button>

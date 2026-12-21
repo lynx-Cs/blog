@@ -1,30 +1,7 @@
-/* ============================================================================
- * sw.js — SinleyCoooper 博客 Service Worker
- *
- * 策略（2026-11-28 线上事故后修订）：
- *  0) 【核心】导航请求（request.mode === "navigate"）一律不拦截：fetch 事件里
- *     直接 return，交给浏览器原生网络栈。SW 不参与 HTML 的取回、超时与离线回落。
- *     事故根因就是这套导航拦截：真实 HTTP/2 + Cloudflare 环境下，约第 6 次导航起
- *     所有文档请求变成 net::ERR_FAILED（同站 no-sw 上下文连续 10 次全 200）。
- *  1) 预缓存：8 个页面 + min CSS/JS + 5 个图标 + 头像变体（全部相对路径，
- *     以 sw.js 所在目录为基准，GitHub Pages 的 /blog/ 子路径下同样成立）；
- *  2) 静态资源 stale-while-revalidate——先给缓存，后台顺手更新；
- *  3) skipWaiting + clients.claim，activate 时清掉旧版本缓存；
- *  4) 页面侧 SKIP_WAITING 消息保留，用于新版本立即接管静态资源缓存。
- *
- * 取舍（写死在此，别再加回来）：导航离线时由浏览器自己报错，不伪造离线页。
- *   用 SW 造一个 Response 去顶导航，在真实链路上会退化成整页 ERR_FAILED；
- *   稳定性优先于离线可用性 —— 静态资源仍有缓存，HTML 交给浏览器 HTTP 缓存。
- *   navigationPreload 随之删除（它只对导航有意义，留着是死代码）。
- *
- * 铁律：respondWith 的 promise 不允许 reject（一次 reject 就是资源加载失败）。
- *       所有缓存 / 网络路径都 try-catch，静态资源兜底永远是一个 Response。
- *
- * 版本号由 tools/build.mjs 注入（app.min.js + 本文件内容哈希），勿手改标记区间。
- * ========================================================================== */
+/* sw.js — Service Worker。铁律：导航请求不拦截（曾致整页 ERR_FAILED）；respondWith 永不 reject；静态资源 stale-while-revalidate。版本号由 build.mjs 注入，勿手改标记区间。 */
 
 /* @build-version-start */
-const VERSION = "2026-11-28-3f7b1979";
+const VERSION = "2026-12-21-e854abf4";
 /* @build-version-end */
 
 const CACHE_NAME = "sinley-blog-" + VERSION;
@@ -42,6 +19,7 @@ const PRECACHE = [
   "./assets/css/style.min.css",
   "./assets/js/app.min.js",
   "./assets/js/posts.min.js",
+  "./assets/img/favicon.svg",
   "./assets/img/avatar-96.webp",
   "./assets/img/avatar-192.webp",
   "./assets/img/avatar-96.jpg",

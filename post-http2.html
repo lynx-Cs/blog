@@ -22,7 +22,33 @@
 <link rel="preload" as="image" href="assets/img/avatar-192.webp" type="image/webp" fetchpriority="high" media="(min-resolution: 1.5dppx)">
 <link rel="preload" as="image" href="assets/img/avatar-96.webp" type="image/webp" fetchpriority="high" media="(max-resolution: 1.49dppx)">
 <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
-<meta property="og:image" content="https://lynx-cs.github.io/blog/assets/img/avatar.jpg">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/img/avatar-96.jpg" sizes="96x96" type="image/jpeg">
+<link rel="apple-touch-icon" href="assets/img/avatar-192.jpg">
+<link rel="alternate" type="application/rss+xml" title="SinleyCoooper · 文章" href="https://lynx.us.kg/feed.xml">
+<link rel="canonical" href="https://lynx.us.kg/post-http2">
+<meta property="og:site_name" content="SinleyCoooper">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="HTTP/2 multiplexing 到底解决了什么">
+<meta property="og:description" content="多路复用消掉的是 HTTP 层的队头阻塞，不是 TCP 层的。理解这条边界，才知道为什么 HTTP/3 还要再换一次传输层。">
+<meta property="og:url" content="https://lynx.us.kg/post-http2">
+<meta property="og:image" content="https://lynx.us.kg/assets/img/avatar.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="640">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="SinleyCoooper 的头像">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="HTTP/2 multiplexing 到底解决了什么">
+<meta name="twitter:description" content="多路复用消掉的是 HTTP 层的队头阻塞，不是 TCP 层的。理解这条边界，才知道为什么 HTTP/3 还要再换一次传输层。">
+<meta name="twitter:image" content="https://lynx.us.kg/assets/img/avatar.jpg">
+<meta name="twitter:image:alt" content="SinleyCoooper 的头像">
+<meta property="article:published_time" content="2026-09-18">
+<meta property="article:section" content="网络">
+<meta property="article:tag" content="HTTP/2">
+<meta property="article:tag" content="队头阻塞">
+<meta property="article:tag" content="TCP">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large">
 <link rel="stylesheet" href="assets/css/style.min.css">
 </head>
 <body id="top">
@@ -219,7 +245,8 @@
       <a class="post-nav__card glass--flat post-nav__card--next" href="post-ios-glass.html"><span class="post-nav__dir">下一篇 →</span><span class="post-nav__title">把 Liquid Glass 做进网页：折射、模糊与性能预算</span></a>
     </nav>
     </main>
-    <div class="toc-col">
+    <details class="toc-col" data-toc open>
+      <summary class="toc__toggle">本页目录<span class="toc__chevron" aria-hidden="true"></span></summary>
       <nav class="toc" aria-label="本页目录">
         <div class="toc__title">本页目录</div>
         <ul class="toc__list">
@@ -230,7 +257,7 @@
         <li><a class="toc__link" href="#when">什么时候值得上 h3</a></li>
         </ul>
       </nav>
-    </div>
+    </details>
   </div>
 <footer class="site-footer">
   <div class="footer-card glass">
@@ -245,6 +272,7 @@
       <nav class="footer-card__links" aria-label="页脚导航">
         <a href="posts.html">全部文章</a>
         <a href="about.html">关于</a>
+        <a href="about.html#friends">友情链接</a>
         <a href="about.html#resume">简历</a>
         <a href="#top">回到顶部</a>
       </nav>
@@ -253,7 +281,7 @@
       <span>© 2026 SinleyCoooper</span>
       <span>后端 / 算法 / 系统设计</span>
       <span>纯静态 · 零外部请求</span>
-      <span class="footer-card__build">build <time datetime="2026-11-27">2026-11-27</time></span>
+      <span class="footer-card__build">build <time datetime="2026-12-21">2026-12-21</time></span>
     </div>
     <div class="footer-card__social" role="group" aria-label="联系方式">
       <button type="button" class="is-locked" data-vault-social="wechat" aria-label="微信（需解锁）"><svg class="ic" aria-hidden="true"><use href="#ic-wechat"/></svg></button>

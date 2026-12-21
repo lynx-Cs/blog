@@ -1,11 +1,4 @@
-/* ============================================================================
- * app.js — SinleyCoooper 博客交互层
- * 原则：
- *  1) 只有一个 rAF 循环，只在指针移动时运行，200ms 空闲自动停；
- *  2) 滚动监听全部 passive，回写只在 rAF 内发生，scroll 回调里不读布局；
- *  3) 入场 / 顶栏 / TOC 用 IntersectionObserver，不用 scroll 计算；
- *  4) 无框架、无依赖、无外部请求，file:// 可直接运行。
- * ========================================================================== */
+/* app.js — 博客交互层：无框架、无依赖、无外部请求，file:// 可运行。滚动监听 passive，入场/TOC 用 IntersectionObserver。 */
 (function () {
   "use strict";
 
@@ -243,6 +236,104 @@
       if (!doc.hidden) timer = setTimeout(step, 400);
     });
     timer = setTimeout(step, 500);
+  }
+
+
+  /* ------------------------------------------------------ 访客小工具 -- */
+  function toast(msg) {
+    var el = $("[data-toast]");
+    if (!el) {
+      el = doc.createElement("div");
+      el.className = "site-toast";
+      el.setAttribute("data-toast", "");
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      doc.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add("is-show");
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove("is-show"); }, 2200);
+  }
+  function copyText(text, okMsg) {
+    function done() { toast(okMsg || "已复制"); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { toast("复制失败，请手动复制"); });
+    } else {
+      var ta = doc.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      doc.body.appendChild(ta); ta.select();
+      try { doc.execCommand("copy"); done(); } catch (e) { toast("复制失败，请手动复制"); }
+      ta.remove();
+    }
+  }
+  function sharePage() {
+    var data = { title: doc.title, url: location.href };
+    if (navigator.share) { navigator.share(data).catch(function () {}); }
+    else copyText(location.href, "链接已复制，去分享吧");
+  }
+  function initVisitor() {
+    var greet = $("[data-greeting]");
+    if (greet) {
+      var h = new Date().getHours();
+      greet.textContent = " · " + (h < 6 ? "夜深了" : h < 9 ? "早上好" : h < 12 ? "上午好" : h < 14 ? "中午好" : h < 18 ? "下午好" : h < 23 ? "晚上好" : "夜深了");
+    }
+    $$("[data-random-post]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var posts = window.BLOG_POSTS || [];
+        if (!posts.length) return;
+        var here = location.pathname.split("/").pop();
+        var pool = posts.filter(function (p) { return p.url !== here; });
+        var pick = (pool.length ? pool : posts)[Math.floor(Math.random() * (pool.length || posts.length))];
+        location.href = pick.url;
+      });
+    });
+    $$("[data-share]").forEach(function (btn) { btn.addEventListener("click", sharePage); });
+    $$("[data-copy-site-info]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        copyText("SinleyCoooper\nhttps://lynx.us.kg\n后端 / 算法 / 系统设计", "本站信息已复制");
+      });
+    });
+    /* 浮动工具：回到顶部（全站）+ 分享/收藏（文章页） */
+    var bar = doc.createElement("div");
+    bar.className = "float-tools";
+    bar.setAttribute("role", "group");
+    bar.setAttribute("aria-label", "页面工具");
+    var isPost = !!$("#waline");
+    var key = location.pathname;
+    var saved = [];
+    try { saved = JSON.parse(localStorage.getItem("sc-bookmarks") || "[]"); } catch (e) {}
+    function mkBtn(label, aria, fn) {
+      var b = doc.createElement("button");
+      b.type = "button"; b.textContent = label; b.setAttribute("aria-label", aria);
+      b.addEventListener("click", fn); bar.appendChild(b); return b;
+    }
+    if (isPost) {
+      var bm = mkBtn(saved.indexOf(key) > -1 ? "★" : "☆", "收藏本文", function () {
+        try { saved = JSON.parse(localStorage.getItem("sc-bookmarks") || "[]"); } catch (e) { saved = []; }
+        var i = saved.indexOf(key);
+        if (i > -1) { saved.splice(i, 1); bm.textContent = "☆"; bm.setAttribute("aria-pressed", "false"); toast("已取消收藏"); }
+        else { saved.push(key); bm.textContent = "★"; bm.setAttribute("aria-pressed", "true"); toast("已收藏（存在本机浏览器）"); }
+        try { localStorage.setItem("sc-bookmarks", JSON.stringify(saved)); } catch (e) {}
+      });
+      bm.setAttribute("aria-pressed", saved.indexOf(key) > -1 ? "true" : "false");
+      mkBtn("↗", "分享本文", sharePage);
+    }
+    var top = mkBtn("↑", "回到顶部", function () {
+      window.scrollTo({ top: 0, behavior: isReduced() ? "auto" : "smooth" });
+    });
+    top.className = "float-tools__top";
+    doc.body.appendChild(bar);
+    var ticking = false;
+    function onScroll() {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(function () {
+        ticking = false;
+        bar.classList.toggle("is-show", (window.pageYOffset || 0) > 600 || isPost);
+      });
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
   }
 
   /* --------------------------------------------------------- 阅读进度条 -- */
@@ -1682,6 +1773,21 @@
     else window.addEventListener("load", reg, { once: true });
   }
 
+  /* --------------------------------------------------- 目录折叠（窄屏） -- */
+  /* 文章页的 <details data-toc> 承载「本页目录」：≥1280px 恒展开（CSS 隐藏 summary），
+     ≤1279px 默认收起成一条 44px 高的抽屉头，点一下展开。只有极少行，且不碰 initToc 的滚动高亮。 */
+  function initTocFold() {
+    var toc = $("[data-toc]");
+    if (!toc) return;
+    var mq = window.matchMedia("(max-width: 1279px)");
+    if (mq.matches) toc.open = false;
+    var widen = function () {
+      if (!mq.matches) toc.open = true;
+    };
+    if (mq.addEventListener) mq.addEventListener("change", widen);
+    else if (mq.addListener) mq.addListener(widen);
+  }
+
   /* ------------------------------------------------------------ 启动 -- */
   function boot() {
     initTheme();
@@ -1689,8 +1795,10 @@
     initPointerGlow();
     initReveal();
     initTyping();
+    initVisitor();
     initProgress();
     initToc();
+    initTocFold();
     initCopy();
     initBoot();
     initContacts();

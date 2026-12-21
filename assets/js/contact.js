@@ -1,17 +1,4 @@
-/* ============================================================================
- * contact.js — 留言表单（同源 Pages Function；静态托管下自动降级到邮件）
- *
- *  1) 端点只有一个常量 CONTACT_ENDPOINT = "./api/contact"，同时写到 form 的 action 上，
- *     没 JS 时浏览器也能原生 POST（Pages Function 接受表单编码与 JSON）；
- *  2) 同源端点由 functions/api/contact.js 处理；纯静态托管（没有 Functions 运行时）
- *     下它会 404 并返回非 JSON，前端据此提示「留言暂时发不出去」并给出公开邮箱；
- *  3) 蜜罐字段 company 有值 → 静默成功，不发送（给爬虫/自动填充留的坑）；
- *  4) Turnstile 只在 site key 非占位时注入脚本并渲染，占位状态零外部请求；
- *  5) 任何失败都给公开邮箱兜底（mailto），不吞错误。
- *
- * 兜底：若需第三方转发，可把 CONTACT_ENDPOINT 换成 Formspree 的
- *   "https://formspree.io/f/<id>"，其余逻辑不用改（它也接受同样字段的 JSON）。
- * ========================================================================== */
+/* contact.js — 留言表单：同源 Pages Function，静态托管下自动降级邮件；蜜罐 + Turnstile；失败必给邮箱兜底。 */
 (function () {
   "use strict";
 

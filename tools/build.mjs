@@ -1,19 +1,5 @@
 #!/usr/bin/env node
-/* ============================================================================
- * tools/build.mjs — 一条命令重建静态站点的可交付产物
- *
- *   node tools/build.mjs
- *
- * 做四件事：
- *  1) 图片：缺 assets/img/avatar-{96,192}.{webp,jpg} 时用 Pillow 从 avatar.jpg 生成；
- *  2) 压缩：style.css → style.min.css、app.js/posts.js → *.min.js；
- *  3) 版本：把 2026-11-28-<app.min.js + sw.js 前 8 位 hash> 注入 sw.js；
- *  4) 体检：HTML 只做无风险清理（注释 / 空行），并打印体积表。
- *
- * 只依赖站点外已装的 clean-css-cli / terser（不写进站点依赖）：
- *   npm i --prefix /root/.build-tools clean-css-cli terser
- * 可用 BUILD_TOOLS=<前缀> 覆盖，前缀下需有 node_modules/.bin/{cleancss,terser}。
- * ========================================================================== */
+/* tools/build.mjs — 重建 min 产物与 SW 版本。需 clean-css-cli + terser：npm i --prefix <前缀> clean-css-cli terser，BUILD_TOOLS 指定前缀。 */
 
 import fs from "node:fs";
 import path from "node:path";

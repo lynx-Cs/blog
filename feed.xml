@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>SinleyCoooper · 后端 / 算法 / 系统设计</title>
+    <link>https://lynx.us.kg/</link>
+    <description>SinleyCoooper 的个人博客：算法、架构、数据库与系统设计的实践记录。</description>
+    <language>zh-CN</language>
+    <copyright>SinleyCoooper</copyright>
+    <lastBuildDate>Sun, 13 Dec 2026 08:00:00 +0800</lastBuildDate>
+    <generator>手工维护的静态 RSS</generator>
+    <atom:link href="https://lynx.us.kg/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>双指针：从有序数组到滑动窗口</title>
+      <link>https://lynx.us.kg/post-two-pointers</link>
+      <guid isPermaLink="true">https://lynx.us.kg/post-two-pointers</guid>
+      <pubDate>Thu, 12 Nov 2026 08:00:00 +0800</pubDate>
+      <category>算法</category>
+      <description>同一个不变量，三种写法：对撞指针把两数之和从 O(n²) 压到 O(n)，快慢指针在环上追及，滑动窗口把「连续子段」的暴力枚举摊平成线性。</description>
+    </item>
+    <item>
+      <title>缓存旁路：一致性、穿透与雪崩的工程取舍</title>
+      <link>https://lynx.us.kg/post-cache-aside</link>
+      <guid isPermaLink="true">https://lynx.us.kg/post-cache-aside</guid>
+      <pubDate>Mon, 26 Oct 2026 08:00:00 +0800</pubDate>
+      <category>架构</category>
+      <description>Cache-Aside 看起来只有 get / miss / set 三步，真正难的是删除顺序、并发窗口、热点 key 与雪崩时的兜底策略。</description>
+    </item>
+    <item>
+      <title>HTTP/2 multiplexing 到底解决了什么</title>
+      <link>https://lynx.us.kg/post-http2</link>
+      <guid isPermaLink="true">https://lynx.us.kg/post-http2</guid>
+      <pubDate>Fri, 18 Sep 2026 08:00:00 +0800</pubDate>
+      <category>网络</category>
+      <description>多路复用消掉的是 HTTP 层的队头阻塞，不是 TCP 层的。理解这条边界，才知道为什么 HTTP/3 还要再换一次传输层。</description>
+    </item>
+    <item>
+      <title>把 Liquid Glass 做进网页：折射、模糊与性能预算</title>
+      <link>https://lynx.us.kg/post-ios-glass</link>
+      <guid isPermaLink="true">https://lynx.us.kg/post-ios-glass</guid>
+      <pubDate>Sun, 30 Aug 2026 08:00:00 +0800</pubDate>
+      <category>工具</category>
+      <description>玻璃质感 = 分层模糊 + 渐变描边 + 指针高光 + 一点点折射。每一层都要花 GPU 预算，所以得先算账再写样式。</description>
+    </item>
+  </channel>
+</rss>

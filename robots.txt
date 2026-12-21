@@ -1,4 +1,10 @@
+# 站点根目录是静态文件，这里只放爬虫规则与 sitemap 声明。
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /cdn-cgi/
 
-Sitemap: https://blog-9q3.pages.dev/sitemap.xml
+# 不想被索引的内部产物
+Disallow: /tools/
+
+Sitemap: https://lynx.us.kg/sitemap.xml

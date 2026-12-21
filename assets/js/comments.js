@@ -1,16 +1,4 @@
-/* ============================================================================
- * comments.js — 评论区的按需加载层（Waline，Waline Server 跑在 Cloudflare Workers）
- *
- * 设计目标：
- *  1) 站点首屏仍然零第三方请求：只有含 #waline 的 4 篇文章页会引入本文件，
- *     而且脚本 / 样式要等评论区接近视口（rootMargin 300px）才注入；
- *  2) 配置未填（serverURL 仍是 __ 占位符）时保持完全静态：不请求任何外部资源，
- *     容器里给一行克制的说明，console.info 一次，绝不抛错；
- *  3) 网络或 CDN 失败时给一行说明 + 公开邮箱兜底（mailto），不留白屏；
- *  4) 同一页只初始化一次，主题切换只同步属性，不重建实例。
- *
- * 配置：把 serverURL / turnstileSiteKey 换成自己的值，然后 node tools/build.mjs。
- * ========================================================================== */
+/* comments.js — Waline 评论按需加载：接近视口才注入脚本；失败给邮箱兜底；主题只同步属性不重建实例。 */
 (function () {
   "use strict";
 
@@ -123,8 +111,7 @@
       login: "enable",
       requiredMeta: ["nick"],
       imageUploader: false,
-      /* 默认表情包从 unpkg 拉，换成同一个 jsDelivr CDN，评论页外部域名只留 jsDelivr + 评论后端 */
-      emoji: ["https://cdn.jsdelivr.net/npm/@waline/emojis@1.1.0/weibo"],
+      emoji: false, /* 不加载表情包 CDN，少一个第三方请求 */
       meta: ["nick", "mail", "link"]
     };
     /* 空串或占位符都不传：不传 turnstileKey 时 Waline 不渲染人机校验 */

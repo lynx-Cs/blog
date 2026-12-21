@@ -1,7 +1,7 @@
 /* sw.js — Service Worker。铁律：导航请求不拦截（曾致整页 ERR_FAILED）；respondWith 永不 reject；静态资源 stale-while-revalidate。版本号由 build.mjs 注入，勿手改标记区间。 */
 
 /* @build-version-start */
-const VERSION = "2026-12-21-e854abf4";
+const VERSION = "2026-12-21-67fff850";
 /* @build-version-end */
 
 const CACHE_NAME = "sinley-blog-" + VERSION;

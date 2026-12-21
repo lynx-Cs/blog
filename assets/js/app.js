@@ -194,6 +194,19 @@
       })
       .filter(Boolean);
     if (!lines.length) lines = ["For what?"];
+    // 随机文案 API（失败/超时静默保留本地股市文案）；该接口无股票类型，取 Sentences
+    if (window.fetch) {
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var kill = ctrl ? setTimeout(function () { ctrl.abort(); }, 3500) : 0;
+      fetch("https://api.ahfi.cn/api/randomText?type=Sentences&format=text", ctrl ? { signal: ctrl.signal } : {})
+        .then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (t) {
+          clearTimeout(kill);
+          t = (t || "").trim();
+          if (t && t.length <= 60 && lines.indexOf(t) < 0) lines.push(t);
+        })
+        .catch(function () { clearTimeout(kill); });
+    }
 
     // reduced-motion：直接显示第一条，不逐字、不留光标
     if (isReduced()) {

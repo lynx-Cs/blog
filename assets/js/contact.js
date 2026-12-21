@@ -5,7 +5,7 @@
   var CONTACT_ENDPOINT = "./api/contact";
   /* 真实 site key（域名 lynx.us.kg / blog-9q3.pages.dev 已在 Turnstile 后台白名单）。
      留 "__ 占位" 的写法（以 __ 开头或含 __）则 isPlaceholder 判定为占位 → 不渲染控件、零外部请求。 */
-  var TURNSTILE_SITE_KEY = "0x4AAAAAAGWvw0u_IqAMOU9G";
+  var TURNSTILE_SITE_KEY = "0x4AAAAAAG54HQ6dS7lhOyGg";
   var TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
   /* 公开邮箱：失败兜底的可点击入口（mailto） */
   var PUBLIC_EMAIL = "CS@lynx.us.kg";

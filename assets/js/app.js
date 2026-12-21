@@ -194,11 +194,11 @@
       })
       .filter(Boolean);
     if (!lines.length) lines = ["For what?"];
-    // 随机文案 API（失败/超时静默保留本地股市文案）；该接口无股票类型，取 Sentences
+    // 一言 API（国内节点，失败/超时静默保留本地股市文案）；随机取文学/诗词/哲学类
     if (window.fetch) {
       var ctrl = window.AbortController ? new AbortController() : null;
       var kill = ctrl ? setTimeout(function () { ctrl.abort(); }, 3500) : 0;
-      fetch("https://api.ahfi.cn/api/randomText?type=Sentences&format=text", ctrl ? { signal: ctrl.signal } : {})
+      fetch("https://v1.hitokoto.cn/?encode=text&c=" + "dik"[Math.floor(Math.random() * 3)], ctrl ? { signal: ctrl.signal } : {})
         .then(function (r) { return r.ok ? r.text() : ""; })
         .then(function (t) {
           clearTimeout(kill);

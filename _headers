@@ -8,7 +8,13 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://comment.lynx.us.kg https://challenges.cloudflare.com https://v1.hitokoto.cn https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; media-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+  Access-Control-Allow-Origin: https://lynx.us.kg
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-qyqPCn1Q4wy7Or1qypl4YAwMnQGFmuTcSqCaOahM8W0=' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://comment.lynx.us.kg https://challenges.cloudflare.com https://v1.hitokoto.cn https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; media-src 'self' data: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+
+# 资料库是单文件大内联脚本且会频繁同步更新，哈希会随每次同步失效，故单独放行内联脚本
+/zhijiao/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
 
 /sw.js
   Cache-Control: no-cache, must-revalidate
@@ -40,6 +46,6 @@
 /feed.xml
   Cache-Control: public, max-age=1800
 
-# CSP 已于 2026-12-22 安全测验后启用（上方 /* 规则）。页面含内联主题脚本与内联样式，
-# 故 script/style 保留 'unsafe-inline'；外链仅放行 jsdelivr（Waline 客户端）、
-# Turnstile、一言 API 与 comment 子域。新增第三方资源时记得同步更新 CSP。
+# CSP 已于 2026-12-22 安全测验后启用（上方 /* 规则）。内联主题脚本用 sha256 哈希放行，
+# 改动该脚本必须同步更新哈希；内联样式仍需 style 的 'unsafe-inline'。
+# 外链仅放行 jsdelivr（Waline 客户端）、Turnstile、一言 API 与 comment 子域。

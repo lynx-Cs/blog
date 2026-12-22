@@ -1,4 +1,4 @@
-/* functions/api/contact.js — 留言后端（Pages Function）。投递顺序：Resend → EMAIL 绑定 → D1 落库(queued)。环境变量见 README。 */
+/* functions/api/contact.js — 留言后端（Pages Function）。投递顺序：D1 落库存档 → mailer Worker 即时发信（MAILER 服务绑定）；Resend/EMAIL 为旧通道保留。环境变量见 README。 */
 
 const MAX_BODY = 16 * 1024;
 const TOPICS = ["合作", "纠错", "提问", "其他"];
@@ -186,6 +186,25 @@ export async function onRequestPost(context) {
   const text = buildText(fields);
   let failure = null;
 
+  // 先落库存档，发信失败留言也不丢
+  const saved = await saveToDb(env, fields, request);
+
+  // mailer Worker 即时发信（绑定锁死收件人 csunknown@163.com）
+  if (env.MAILER && typeof env.MAILER.fetch === "function") {
+    try {
+      const res = await env.MAILER.fetch("https://blog-mailer/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(fields)
+      });
+      if (res.ok) return json({ ok: true });
+      failure = new Error("mailer " + res.status);
+    } catch (err) {
+      failure = err;
+    }
+    if (saved) return json({ ok: true, queued: true });
+  }
+
   if (env.RESEND_API_KEY) {
     try {
       await sendWithResend(env, fields, text);
@@ -204,7 +223,7 @@ export async function onRequestPost(context) {
     }
   }
 
-  if (await saveToDb(env, fields, request)) {
+  if (saved) {
     return json({ ok: true, queued: true });
   }
 

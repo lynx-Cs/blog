@@ -1,7 +1,7 @@
 /* sw.js — Service Worker。铁律：导航请求不拦截（曾致整页 ERR_FAILED）；respondWith 永不 reject；静态资源 stale-while-revalidate。版本号由 build.mjs 注入，勿手改标记区间。 */
 
 /* @build-version-start */
-const VERSION = "2026-12-21-8f478533";
+const VERSION = "2026-12-22-vibe-coding";
 /* @build-version-end */
 
 const CACHE_NAME = "sinley-blog-" + VERSION;
@@ -10,12 +10,9 @@ const PRECACHE = [
   "./",
   "./index.html",
   "./posts.html",
+  "./post-vibe-coding.html",
   "./about.html",
   "./contact.html",
-  "./post-two-pointers.html",
-  "./post-cache-aside.html",
-  "./post-http2.html",
-  "./post-ios-glass.html",
   "./assets/css/style.min.css",
   "./assets/js/app.min.js",
   "./assets/js/posts.min.js",

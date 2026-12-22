@@ -17,10 +17,7 @@ const PAGES = [
   "index.html",
   "posts.html",
   "about.html",
-  "post-two-pointers.html",
-  "post-cache-aside.html",
-  "post-http2.html",
-  "post-ios-glass.html",
+  "post-vibe-coding.html",
   "contact.html"
 ];
 

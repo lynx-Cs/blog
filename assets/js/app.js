@@ -316,7 +316,7 @@
     $$("[data-share]").forEach(function (btn) { btn.addEventListener("click", sharePage); });
     $$("[data-copy-site-info]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        copyText("SinleyCoooper\nhttps://lynx.us.kg\n后端 / 算法 / 系统设计", "本站信息已复制");
+        copyText("SinleyCoooper\nhttps://lynx.us.kg\nPython / C 语言 / Vibe Coding", "本站信息已复制");
       });
     });
     /* 浮动工具：回到顶部（全站）+ 分享/收藏（文章页） */

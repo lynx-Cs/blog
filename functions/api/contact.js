@@ -176,7 +176,11 @@ export async function onRequestPost(context) {
   }
   if (TOPICS.indexOf(fields.topic) === -1) fields.topic = "其他";
 
-  if (env.TURNSTILE_SECRET) {
+  // 人机校验 fail-closed：未配置 secret 时拒绝提交，绝不降级放行（2026-12-22 安全测验修复）
+  if (!env.TURNSTILE_SECRET) {
+    return json({ ok: false, error: "人机校验未配置，留言暂时不可用" }, 503);
+  }
+  {
     const token = str(data["cf-turnstile-response"]);
     const ip = request.headers.get("CF-Connecting-IP") || "";
     const passed = await verifyTurnstile(token, env.TURNSTILE_SECRET, ip);

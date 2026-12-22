@@ -1,0 +1,4 @@
+Contact: mailto:CS@lynx.us.kg
+Expires: 2027-12-22T00:00:00.000Z
+Preferred-Languages: zh, en
+Canonical: https://lynx.us.kg/.well-known/security.txt

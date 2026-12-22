@@ -185,6 +185,19 @@ export async function onRequestPost(context) {
     const ip = request.headers.get("CF-Connecting-IP") || "";
     const passed = await verifyTurnstile(token, env.TURNSTILE_SECRET, ip);
     if (!passed) return json({ ok: false, error: "人机校验未通过" }, 400);
+
+    // IP 限流：同 IP 1 小时内成功留言 >= 5 条则拒绝（免费版区域限流规则已被占用，
+    // 故在函数内用已有 D1 计数；只影响留言提交，不影响页面访问速度）
+    if (ip && env.DB && typeof env.DB.prepare === "function") {
+      try {
+        const row = await env.DB.prepare(
+          "SELECT COUNT(*) AS n FROM contact_messages WHERE ip = ? AND created_at > datetime('now', '-1 hour')"
+        ).bind(ip.slice(0, 64)).first();
+        if (row && row.n >= 5) {
+          return json({ ok: false, error: "留言太频繁，请稍后再试" }, 429);
+        }
+      } catch (err) { /* 计数失败不阻断正常留言，Turnstile 已是主防线 */ }
+    }
   }
 
   const text = buildText(fields);

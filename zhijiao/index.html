@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="四川计算机类对口升学（职教高考）语数英与计算机职业技能资料库：71个大板块、304张知识卡（知识点与公式/语法合并，公式点击展开变式与推导）、456条公式/语法、1596道分层例题（多方法完整详解与变式）与57份历年真题目录。">
+<meta name="description" content="四川计算机类对口升学（职教高考）语数英与计算机职业技能资料库：71个大板块、304张知识卡（知识点与公式/语法合并，点击知识卡展开公式、单条展开变式与推导）、456条公式/语法、1596道分层例题（多方法完整详解与变式）与57份历年真题目录。">
 <link rel="icon" href="data:,">
 <title>职教高考资料复习空间 · 公开版</title>
 <style>
@@ -77,7 +77,7 @@ details.fold summary{cursor:pointer;font-weight:700;min-height:48px;display:flex
 .filters .btn[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:800}
 .filters .sep{flex:0 0 auto;width:1px;background:var(--border);margin:6px 2px}
 /* 知识卡 */
-.knowledge-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin:12px 0;scroll-margin-top:170px;content-visibility:auto;contain-intrinsic-size:auto 460px}
+.knowledge-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin:12px 0;scroll-margin-top:170px;content-visibility:auto;contain-intrinsic-size:auto 380px}
 .kp-head{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .kp-index{font-size:12px;font-weight:800;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:3px 10px;white-space:nowrap;margin-top:2px}
 .kp-head h4{margin:0;font-size:17.5px;line-height:1.45;flex:1;min-width:min(100%,220px)}
@@ -174,6 +174,67 @@ body.notice-open{overflow:hidden}
 .msg-fab:active{transform:scale(.97)}
 .back-top{position:fixed;right:16px;bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:49;width:46px;height:46px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;display:grid;place-items:center}
 .back-top[hidden]{display:none}
+
+/* 语义配色：科目/难度/题型/主操作各有稳定低饱和色，只做识别不大面积铺色 */
+:root{--shadow:0 1px 3px rgba(22,35,60,.06),0 4px 14px rgba(22,35,60,.04)}
+[data-c="zonglan"]{--sc:#4d5a73;--sc-soft:#e7ebf2;--sc-on:#fff}[data-c="yuwen"]{--sc:#a8432f;--sc-soft:#f7e8e2;--sc-on:#fff}[data-c="shuxue"]{--sc:#2c5aa8;--sc-soft:#e3ebf8;--sc-on:#fff}[data-c="yingyu"]{--sc:#23714f;--sc-soft:#e0f0e6;--sc-on:#fff}[data-c="jineng"]{--sc:#0e7490;--sc-soft:#e0f2f7;--sc-on:#fff}[data-c="zhenti"]{--sc:#6a4a9e;--sc-soft:#ece5f7;--sc-on:#fff}[data-c="lv-basic"]{--sc:#0f766e;--sc-soft:#dcf0ec;--sc-on:#fff}[data-c="lv-mid"]{--sc:#2c5aa8;--sc-soft:#e3ebf8;--sc-on:#fff}[data-c="lv-high"]{--sc:#b03060;--sc-soft:#f9e4ec;--sc-on:#fff}[data-c="tp-choice"]{--sc:#2c5aa8;--sc-soft:#e3ebf8;--sc-on:#fff}[data-c="tp-subjective"]{--sc:#6a4a9e;--sc-soft:#ece5f7;--sc-on:#fff}[data-c="tp-fill"]{--sc:#0e7490;--sc-soft:#e0f2f7;--sc-on:#fff}[data-c="tp-other"]{--sc:#86592e;--sc-soft:#f3e9da;--sc-on:#fff}[data-c="act-explain"]{--sc:#454a9e;--sc-soft:#e6e7f5;--sc-on:#fff}[data-c="act-jump"]{--sc:#0e7490;--sc-soft:#e0f2f7;--sc-on:#fff}[data-c="act-formula"]{--sc:#94500a;--sc-soft:#f8edda;--sc-on:#fff}[data-c="act-close"]{--sc:#1d3a5f;--sc-soft:#e2eaf4;--sc-on:#fff}[data-c="act-msg"]{--sc:#1e7a4c;--sc-soft:#e0f0e6;--sc-on:#fff}[data-c="all"]{--sc:#3d4a63;--sc-soft:#e8ecf3;--sc-on:#fff}
+@media(prefers-color-scheme:dark){:root{--shadow:0 1px 3px rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.25)}[data-c="zonglan"]{--sc:#aebbd2;--sc-soft:#232e42;--sc-on:#0b1120}[data-c="yuwen"]{--sc:#f0a58e;--sc-soft:#3a231c;--sc-on:#0b1120}[data-c="shuxue"]{--sc:#93b8f0;--sc-soft:#1c2c4a;--sc-on:#0b1120}[data-c="yingyu"]{--sc:#7fd1a8;--sc-soft:#173327;--sc-on:#0b1120}[data-c="jineng"]{--sc:#5cc8e6;--sc-soft:#12314a;--sc-on:#0b1120}[data-c="zhenti"]{--sc:#c4aef0;--sc-soft:#2c2145;--sc-on:#0b1120}[data-c="lv-basic"]{--sc:#5fd0c0;--sc-soft:#12332f;--sc-on:#0b1120}[data-c="lv-mid"]{--sc:#93b8f0;--sc-soft:#1c2c4a;--sc-on:#0b1120}[data-c="lv-high"]{--sc:#f49ac0;--sc-soft:#3d1f2e;--sc-on:#0b1120}[data-c="tp-choice"]{--sc:#93b8f0;--sc-soft:#1c2c4a;--sc-on:#0b1120}[data-c="tp-subjective"]{--sc:#c4aef0;--sc-soft:#2c2145;--sc-on:#0b1120}[data-c="tp-fill"]{--sc:#5cc8e6;--sc-soft:#12314a;--sc-on:#0b1120}[data-c="tp-other"]{--sc:#e0b47f;--sc-soft:#382a18;--sc-on:#0b1120}[data-c="act-explain"]{--sc:#a8acf0;--sc-soft:#24264a;--sc-on:#0b1120}[data-c="act-jump"]{--sc:#5cc8e6;--sc-soft:#12314a;--sc-on:#0b1120}[data-c="act-formula"]{--sc:#f2b56b;--sc-soft:#382a12;--sc-on:#0b1120}[data-c="act-close"]{--sc:#a9c6e8;--sc-soft:#1d2f47;--sc-on:#0b1120}[data-c="act-msg"]{--sc:#6fd598;--sc-soft:#173327;--sc-on:#0b1120}[data-c="all"]{--sc:#c3cede;--sc-soft:#26324a;--sc-on:#0b1120}}
+:focus-visible{outline-color:var(--sc,var(--accent))}
+.brand{color:var(--accent)}
+.searchbar input:focus{box-shadow:0 0 0 3px var(--accent-soft)}
+.btn{transition:transform .15s ease}
+.btn:hover{border-color:var(--sc,var(--accent))}
+.btn-search,.tabs button[aria-selected="true"],.filters .btn[aria-pressed="true"],.btn.notice-close,.msg-fab,.jump.strong{background-image:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%)}
+.subjnav a::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--sc,var(--accent));margin-right:6px;vertical-align:2px}
+.subjnav a.on{color:var(--sc,var(--accent));border-bottom-color:var(--sc,var(--accent))}
+.rowlist,.card,details.fold,.examcard,.hit{box-shadow:var(--shadow)}
+.row{box-shadow:inset 4px 0 0 var(--sc,var(--border))}
+.row .arrow{color:var(--sc,var(--dim));font-weight:700}
+.subj-ico{flex:0 0 auto;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--sc-soft);color:var(--sc);font-weight:800;font-size:16px}
+.tag[data-c]{color:var(--sc);background:var(--sc-soft);border-color:transparent;font-weight:700}
+.tabs button[data-c]{color:var(--sc)}
+.tabs button[aria-selected="true"]{background-color:var(--sc);color:var(--sc-on);border-color:var(--sc)}
+.filters .btn[data-c]{color:var(--sc);font-weight:600}
+.filters .btn[data-c]:hover{background:var(--sc-soft)}
+.filters .btn[aria-pressed="true"]{background-color:var(--sc);color:var(--sc-on);border-color:var(--sc);font-weight:800}
+.knowledge-card{border-left:3px solid var(--sc,var(--border));box-shadow:var(--shadow)}
+.knowledge-card[data-kp-card]{cursor:pointer}
+.formula-list,.kp-foot{cursor:auto}
+.kp-index{color:var(--sc);background:var(--sc-soft)}
+.core-panel{background:var(--sc-soft)}
+.panel-label{color:var(--sc)}
+.kp-line .kp-dot{background:var(--sc)}
+.kp-formula-hint{margin-left:auto;border:1px solid var(--sc);background:var(--sc-soft);color:var(--sc);border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:700;cursor:pointer;min-height:36px;white-space:nowrap;transition:transform .15s ease}
+.kp-formula-hint:hover{border-color:var(--sc)}
+.kp-formula-hint:active{transform:scale(.97)}
+.kp-formula-hint .hint-close{display:none}
+.kp-formula-hint[aria-expanded="true"]{background-color:var(--sc);color:var(--sc-on);background-image:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%)}
+.kp-formula-hint[aria-expanded="true"] .hint-open{display:none}
+.kp-formula-hint[aria-expanded="true"] .hint-close{display:inline}
+.formula-list[hidden]{display:none}
+.formula-toggle:hover{border-color:var(--sc)}
+.formula-toggle[aria-expanded="true"]{border-color:var(--sc)}
+.formula-name,.formula-hint{color:var(--sc)}
+.formula-detail{border-color:var(--sc)}
+.formula-meta b{background:var(--sc-soft);color:var(--sc)}
+.jump{color:var(--sc);border-color:var(--sc);background:var(--surface);font-weight:700;transition:transform .15s ease}
+.jump:hover{background:var(--sc-soft)}
+.jump:active{transform:scale(.98)}
+.jump.strong{background-color:var(--sc);color:var(--sc-on);border-color:var(--sc)}
+.kp-filter-banner{background:var(--sc-soft)}
+details.ex{box-shadow:var(--shadow)}
+details.ex:hover{border-color:var(--sc)}
+details.ex[open]{border-color:var(--sc)}
+.ex-hint{background:var(--sc-soft);color:var(--sc);border-radius:999px;padding:3px 11px}
+details.ex[open] .ex-hint{background:var(--sc);color:var(--sc-on)}
+details.ex .body p.mhead{color:var(--sc)}
+details.ex .lbl{color:var(--sc)}
+.chip:hover{border-color:var(--sc,var(--accent));color:var(--sc,var(--accent))}
+.bar-fill{background:var(--sc,var(--accent))}
+.btn.notice-close{background-color:var(--sc);color:var(--sc-on);border-color:var(--sc)}
+.btn.notice-close:hover{border-color:var(--sc)}
+.msg-fab{background-color:var(--sc);color:var(--sc-on);border-color:var(--sc)}
+.msg-fab:hover{transform:translateY(-1px)}
 @media(max-width:640px){
   .brand span{display:none}
   .tabs{top:100px}
@@ -185,6 +246,8 @@ body.notice-open{overflow:hidden}
 @media print{
   .topbar,.msg-fab,.back-top,.tabs,.filters,.notice-backdrop,.ex-hint,.formula-hint{display:none!important}
   .formula-detail{display:block!important;border:none;padding:0}
+  .formula-list{display:flex!important}
+  .kp-formula-hint{display:none!important}
   body{background:#fff}
   .knowledge-card,details.ex{content-visibility:visible}
 }
@@ -199,10 +262,10 @@ body.notice-open{overflow:hidden}
 <p class="notice-lead">本页面仅供<strong>学习交流</strong>使用，<strong>仅供参考</strong>！</p>
 <p>如果你有更好的建议或者发现有错误请<strong>右下角留言</strong>给我或者私信给我，感谢您的支持与理解！</p>
 </div>
-<div class="notice-actions"><button type="button" class="btn notice-close" id="noticeClose">点击关闭</button></div>
+<div class="notice-actions"><button type="button" class="btn notice-close" data-c="act-close" id="noticeClose">点击关闭</button></div>
 </div>
 </div>
-<a class="msg-fab" href="../contact.html" aria-label="去留言页留言"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>留言</a>
+<a class="msg-fab" data-c="act-msg" href="../contact.html" aria-label="去留言页留言"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>留言</a>
 <noscript><style>#noticeBackdrop{display:none}</style></noscript>
 <script>
 (function(){var b=document.getElementById("noticeBackdrop"),c=document.getElementById("noticeClose");if(!b||!c)return;document.body.classList.add("notice-open");var done=false;function close(){if(done)return;done=true;b.classList.add("closing");document.body.classList.remove("notice-open");document.removeEventListener("keydown",onKey);setTimeout(function(){if(b.parentNode)b.parentNode.removeChild(b);},200);}function onKey(e){if(e.key==="Escape")close();}c.addEventListener("click",close);b.addEventListener("click",function(e){if(e.target===b)close();});document.addEventListener("keydown",onKey);try{c.focus({preventScroll:true});}catch(e){c.focus();}})();
@@ -254,12 +317,12 @@ function countsStrip(){
 function header(active,q){
   var nav=D.SUBJECTS.map(function(s){
     var href=s.id==="zhenti"?"#/exams":"#/s/"+s.id;
-    return '<a href="'+href+'"'+(s.id===active?' class="on" aria-current="page"':"")+">"+esc(s.name.replace("计算机职业技能","计算机技能").replace("历年真题库","真题目录").replace("总览与备考策略","总览"))+"</a>";
+    return '<a data-c="'+s.id+'" href="'+href+'"'+(s.id===active?' class="on" aria-current="page"':"")+">"+esc(s.name.replace("计算机职业技能","计算机技能").replace("历年真题库","真题目录").replace("总览与备考策略","总览"))+"</a>";
   }).join("");
   return '<div class="topbar"><div class="topbar-in"><div class="toprow">'
     +'<a class="brand" href="#/"><svg class="orbit" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-24 12 12)"/><circle cx="20.4" cy="7.6" r="1.5" fill="currentColor" stroke="none"/></svg><span>职教高考资料库</span></a>'
     +'<form class="searchbar" id="searchForm"><input id="searchInput" type="search" placeholder="搜知识卡、公式、例题…如：数列 / Access SELECT" value="'+esc(q||"")+'" aria-label="检索资料"><button class="btn btn-search" type="submit">检索</button></form>'
-    +'</div><nav class="subjnav" aria-label="科目导航"><a href="#/"'+(!active?' class="on" aria-current="page"':"")+'>首页</a>'+nav+"</nav></div></div>";
+    +'</div><nav class="subjnav" aria-label="科目导航"><a data-c="all" href="#/"'+(!active?' class="on" aria-current="page"':"")+'>首页</a>'+nav+"</nav></div></div>";
 }
 function bindSearch(){var f=document.getElementById("searchForm");if(!f)return;f.addEventListener("submit",function(e){e.preventDefault();var q=document.getElementById("searchInput").value.trim();if(q)location.hash="#/search/"+encodeURIComponent(q);});}
 
@@ -284,8 +347,8 @@ function fillExample(el){
     +(e.pitfall&&e.solution.indexOf(e.pitfall.slice(0,20))<0?'<p><span class="lbl">易错提醒</span><br>'+esc(e.pitfall)+"</p>":"")
     +(e.variantQuestion?'<p><span class="lbl">变式题（完整题面＋解答）</span><br>'+esc(e.variantQuestion)+"</p>":"")
     +(e.source?'<p class="muted">来源：'+esc(e.source)+"</p>":"")
-    +(kpIdx>=0?'<button class="jump" data-scroll="kp-'+kpIdx+'">↑ 对应知识卡：'+esc(e.knowledgePoint)+"</button> ":"")
-    +(fmIdx>=0?'<button class="jump" data-scroll="fm-'+fmIdx+'">↑ 对应公式/语法：'+esc(e.guideFormula)+"</button>":"");
+    +(kpIdx>=0?'<button class="jump" data-c="act-jump" data-scroll="kp-'+kpIdx+'">↑ 对应知识卡：'+esc(e.knowledgePoint)+"</button> ":"")
+    +(fmIdx>=0?'<button class="jump" data-c="act-jump" data-scroll="fm-'+fmIdx+'">↑ 对应公式/语法：'+esc(e.guideFormula)+"</button>":"");
 }
 app.addEventListener("toggle",function(e){
   var el=e.target;
@@ -338,6 +401,13 @@ function setFormulaOpen(btn,open){
     detail.hidden=!open;
   }
 }
+function setCardOpen(card,open){
+  var btn=card.querySelector("[data-kp-toggle]");if(!btn)return;
+  var list=document.getElementById(btn.getAttribute("aria-controls"));
+  btn.setAttribute("aria-expanded",open?"true":"false");
+  card.classList.toggle("kp-open",open);
+  if(list)list.hidden=!open;
+}
 function scrollToId(id){
   if(cur){
     if(id==="examplesHead"||id.indexOf("ex-")===0)setTab("ex");
@@ -347,6 +417,8 @@ function scrollToId(id){
   var sec=el.closest?el.closest("[data-tier-section]"):null;
   if(sec&&sec.style.display==="none")setTierFilter("全部");
   if(el.tagName==="DETAILS"){fillExample(el);el.open=true;}
+  var card=(el.classList&&el.classList.contains("knowledge-card"))?el:(el.closest?el.closest("[data-kp-card]"):null);
+  if(card)setCardOpen(card,true);
   var ft=el.querySelector?el.querySelector("[data-formula-toggle]"):null;
   if(ft&&ft.getAttribute("aria-expanded")!=="true")setFormulaOpen(ft,true);
   var far=Math.abs(el.getBoundingClientRect().top)>window.innerHeight*1.5;
@@ -371,6 +443,8 @@ document.addEventListener("click",function(e){
   if(b){e.preventDefault();scrollToId(b.getAttribute("data-scroll"));return;}
   var ft=t.closest("[data-formula-toggle]");
   if(ft){setFormulaOpen(ft,ft.getAttribute("aria-expanded")!=="true");return;}
+  var kt=t.closest("[data-kp-toggle]");
+  if(kt){var kc=kt.closest("[data-kp-card]");if(kc)setCardOpen(kc,kt.getAttribute("aria-expanded")!=="true");return;}
   if(!cur)return;
   var tab=t.closest("[data-tab]");
   if(tab){setTab(tab.getAttribute("data-tab"));return;}
@@ -382,7 +456,13 @@ document.addEventListener("click",function(e){
   var lv=t.closest("button[data-level]");
   if(lv){cur.activeLevel=lv.getAttribute("data-level");applyExampleFilter();return;}
   var tg=t.closest("button[data-typegroup]");
-  if(tg){cur.activeType=tg.getAttribute("data-typegroup");applyExampleFilter();}
+  if(tg){cur.activeType=tg.getAttribute("data-typegroup");applyExampleFilter();return;}
+  var card=t.closest("[data-kp-card]");
+  if(card&&!t.closest("button,a,summary,input,select,textarea,.formula-list,.kp-foot")){
+    if(window.getSelection&&String(window.getSelection()).length)return;
+    var kb=card.querySelector("[data-kp-toggle]");
+    if(kb)setCardOpen(card,kb.getAttribute("aria-expanded")!=="true");
+  }
 });
 
 function home(){
@@ -395,7 +475,7 @@ function home(){
   D.SUBJECTS.forEach(function(s){
     var bs=boardsOf(s.id);
     var href=s.id==="zhenti"?"#/exams":"#/s/"+s.id;
-    h+='<a class="row" href="'+href+'"><span class="main"><h3>'+esc(s.name)+'</h3><p>'+esc(s.desc)+'</p></span>'
+    h+='<a class="row" data-c="'+s.id+'" href="'+href+'"><span class="subj-ico" aria-hidden="true">'+({zonglan:"总",yuwen:"语",shuxue:"数",yingyu:"英",jineng:"计",zhenti:"真"}[s.id]||"·")+'</span><span class="main"><h3>'+esc(s.name)+'</h3><p>'+esc(s.desc)+'</p></span>'
       +'<span class="side">'+esc(s.score)+(bs.length?"<br>"+bs.length+" 个板块":"")+'</span><span class="arrow" aria-hidden="true">→</span></a>';
   });
   h+='</div><footer><p>口径说明：2027届仍按现行对口招生（总分750）备考；四川新职教高考制度自2028年起实施。例题为原创与改编变式，提升级难度封顶普通高考真题与模拟题，只取考纲重合知识点；标注「可能考拓展 / 学有余力」的内容不与必考混同。2026语文与计算机真题仍缺，真题页为目录索引。</p>'
@@ -409,7 +489,7 @@ function home(){
 function subjectPage(id){
   var s=subj(id);
   if(id==="zhenti")return examsPage();
-  var h=header(id)+'<div class="wrap"><h1 class="page">'+esc(s.name)+'</h1><p class="lead">'+esc(s.score)+" · "+esc(s.desc)+"</p>";
+  var h=header(id)+'<div class="wrap" data-c="'+id+'"><h1 class="page">'+esc(s.name)+'</h1><p class="lead">'+esc(s.score)+" · "+esc(s.desc)+"</p>";
   var ms=D.MODULE_SHARES[id];
   if(ms){
     h+='<details class="fold"><summary>分值占比</summary><p class="muted">'+esc(ms.basis)+'</p><div class="bars">'
@@ -465,7 +545,7 @@ function boardPage(id,target){
       rec.total++;
     });
   }
-  var h=header(b.subject)+'<div class="wrap"><h1 class="page">'+esc(b.name)+"</h1>"
+  var h=header(b.subject)+'<div class="wrap" data-c="'+b.subject+'"><h1 class="page">'+esc(b.name)+"</h1>"
     +'<p class="lead">'+esc(s.name)+" · "+esc(b.group)+(b.score!=null?" · 约"+b.score+"分":"")
     +(b.points?"<br>"+esc(b.points):"")+(b.tip?"<br>"+esc(b.tip):"")+"</p>";
   if(study&&study.overview){
@@ -478,8 +558,8 @@ function boardPage(id,target){
   var hasKp=kps.length>0,hasEx=!!(study&&study.examples.length);
   if(hasKp||hasEx){
     h+='<div class="tabs" role="tablist" aria-label="板块内容">'
-      +(hasKp?'<button type="button" role="tab" data-tab="kp" aria-selected="true">知识卡 '+(kps.length)+" 张 · 公式 "+(study?study.formulas.length:0)+"</button>":"")
-      +(hasEx?'<button type="button" role="tab" data-tab="ex" aria-selected="'+(!hasKp)+'">例题 '+study.examples.length+" 道</button>":"")
+      +(hasKp?'<button type="button" role="tab" data-c="act-jump" data-tab="kp" aria-selected="true">知识卡 '+(kps.length)+" 张 · 公式 "+(study?study.formulas.length:0)+"</button>":"")
+      +(hasEx?'<button type="button" role="tab" data-c="act-explain" data-tab="ex" aria-selected="'+(!hasKp)+'">例题 '+study.examples.length+" 道</button>":"")
       +"</div>";
   }
   /* 知识卡页签：知识卡与公式在一起 */
@@ -487,9 +567,9 @@ function boardPage(id,target){
     h+='<section id="paneKp"><div class="filters" role="group" aria-label="按知识卡层级筛选">'
       +["全部","基础","进阶","拔高"].map(function(tier){
         var count=tier==="全部"?kps.length:kps.filter(function(k){return k.tier===tier;}).length;
-        return '<button class="btn" data-tier-filter="'+tier+'" aria-pressed="'+(tier==="全部")+'">'+(tier==="全部"?"全部层级":tier+"层")+" "+count+"</button>";
+        return '<button class="btn" data-c="'+(tier==="全部"?"all":tier==="基础"?"lv-basic":tier==="进阶"?"lv-mid":"lv-high")+'" data-tier-filter="'+tier+'" aria-pressed="'+(tier==="全部")+'">'+(tier==="全部"?"全部层级":tier+"层")+" "+count+"</button>";
       }).join("")+"</div>"
-      +'<p class="muted">公式/语法在所属知识卡内，点任意一条展开变式、推导、条件、易错与速记。</p>';
+      +'<p class="muted">公式/语法默认折叠：点击知识卡片展开本卡公式，再点单条公式展开变式、推导、条件、易错与速记。</p>';
     ["基础","进阶","拔高"].forEach(function(tier){
       var list=kps.map(function(k,i){return{k:k,i:i};}).filter(function(x){return x.k.tier===tier;});
       if(!list.length)return;
@@ -499,16 +579,17 @@ function boardPage(id,target){
         var mine=exCountByKp[x.k.title]||{total:0};
         var detailText=explain[x.k.title]||x.k.detail;
         var blocks=splitDetail(detailText);
-        h+='<article class="knowledge-card" id="kp-'+x.i+'"><div class="kp-head"><span class="kp-index">'+tier+" "+(idx+1)+"</span><h4>"+esc(x.k.title)+"</h4>"
+        h+='<article class="knowledge-card" data-kp-card data-c="'+(tier==="基础"?"lv-basic":tier==="进阶"?"lv-mid":"lv-high")+'" id="kp-'+x.i+'"><div class="kp-head"><span class="kp-index">'+tier+" "+(idx+1)+"</span><h4>"+esc(x.k.title)+"</h4>"
           +(x.k.extension?' <span class="tag key">'+esc(x.k.extension)+"</span>":"")
           +(((D.KEY_POINTS||{})[id]||[]).indexOf(x.k.title)>=0?' <span class="tag key">重点</span>':"")
+          +(rows.length?'<button type="button" class="kp-formula-hint" data-c="act-formula" data-kp-toggle aria-expanded="false" aria-controls="kp-fm-'+x.i+'" aria-label="展开本卡 '+rows.length+' 条公式/语法"><span class="hint-open">点击卡片展开公式 '+rows.length+' 条 ⌄</span><span class="hint-close">收起公式 ⌃</span></button>':"")
           +"</div>";
         if(x.k.core)h+='<p class="core-panel"><span class="panel-label">核心</span>'+esc(x.k.core)+"</p>";
         if(blocks.length)h+='<div class="kp-detail">'+blocks.map(function(bl){
           return bl.type==="li"?'<p class="kp-line"><span class="kp-dot"></span><span>'+esc(bl.text)+"</span></p>":"<p>"+esc(bl.text)+"</p>";
         }).join("")+"</div>";
         if(rows.length){
-          h+='<div class="formula-list">'+rows.map(function(y){
+          h+='<div class="formula-list" data-c="act-formula" id="kp-fm-'+x.i+'" hidden>'+rows.map(function(y){
             var f=y.f;
             var labels=[["变式",f.variant],["推导",f.derivation],["条件",f.condition],["易错",f.note],["速记",f.mnemonic]].filter(function(p){return p[1];}).map(function(p){return p[0];});
             if(!labels.length)return '<div class="formula-row" id="fm-'+y.i+'"><div class="formula-toggle" style="cursor:default"><span class="formula-head"><span class="formula-name">公式/语法 · '+esc(f.name)+"</span></span><span class=\"formula-block\">"+esc(f.formula)+"</span></div></div>";
@@ -523,7 +604,7 @@ function boardPage(id,target){
         }
         if(x.k.memory)h+='<p class="memory-panel"><span class="panel-label">记忆</span>'+esc(x.k.memory)+"</p>";
         h+='<div class="kp-foot"><span class="muted">对应例题 '+mine.total+" 道</span>"
-          +(mine.total?'<button class="jump strong" data-kp-examples="'+esc(x.k.title)+'">看对应例题 ↓</button>':"")
+          +(mine.total?'<button class="jump strong" data-c="act-jump" data-kp-examples="'+esc(x.k.title)+'">看对应例题 ↓</button>':"")
           +"</div></article>";
       });
       h+="</section>";
@@ -542,18 +623,18 @@ function boardPage(id,target){
     study.examples.forEach(function(e){levelCounts[e.level]=(levelCounts[e.level]||0)+1;});
     h+='<section id="paneEx"'+(hasKp?" hidden":"")+'><h2 class="sec" id="examplesHead" style="margin-top:8px">分层例题 · '+study.examples.length+" 道</h2>"
       +'<p class="muted">先自己做，再点「看详解」：每种方法完整解出后分开对比，附易错提醒与变式题（完整题面＋解答）。</p>'
-      +'<div class="kp-filter-banner" id="kpFilterBanner" hidden><span id="kpFilterText"></span><button class="jump" id="clearKpFilter">显示全部例题</button></div>'
+      +'<div class="kp-filter-banner" data-c="act-jump" id="kpFilterBanner" hidden><span id="kpFilterText"></span><button class="jump" data-c="act-jump" id="clearKpFilter">显示全部例题</button></div>'
       +'<div class="filters" role="group" aria-label="例题筛选">'
       +["全部"].concat(LEVELS).map(function(l,i){
-        return '<button class="btn" data-level="'+l+'" aria-pressed="'+(i===0)+'">'+l+(l==="全部"?"":" "+(levelCounts[l]||0))+"</button>";
+        return '<button class="btn" data-c="'+(l==="全部"?"all":l==="基础巩固"?"lv-basic":l==="对口真题级"?"lv-mid":"lv-high")+'" data-level="'+l+'" aria-pressed="'+(i===0)+'">'+l+(l==="全部"?"":" "+(levelCounts[l]||0))+"</button>";
       }).join("")+'<span class="sep" aria-hidden="true"></span>'
       +TYPE_GROUPS.map(function(g){
         var n=g[1]==="all"?study.examples.length:study.examples.filter(function(e){return typeGroup(e.type)===g[1];}).length;
-        return n?'<button class="btn" data-typegroup="'+g[1]+'" aria-pressed="'+(g[1]==="all")+'">'+g[0]+" "+n+"</button>":"";
+        return n?'<button class="btn" data-c="'+(g[1]==="all"?"all":"tp-"+g[1])+'" data-typegroup="'+g[1]+'" aria-pressed="'+(g[1]==="all")+'">'+g[0]+" "+n+"</button>":"";
       }).join("")+'</div><div id="examples">';
     study.examples.forEach(function(e,i){
-      h+='<details class="ex" id="ex-'+i+'" data-ex="'+i+'" data-level="'+esc(e.level)+'" data-typegroup="'+typeGroup(e.type)+'" data-kp="'+esc(e.knowledgePoint||"")+'"><summary><span class="ex-hint"><span class="hint-open">看详解</span><span class="hint-close">收起</span></span>'
-        +'<span class="tag">'+esc(e.level)+'</span> <span class="tag">'+esc(e.type)+"</span>"
+      h+='<details class="ex" data-c="act-explain" id="ex-'+i+'" data-ex="'+i+'" data-level="'+esc(e.level)+'" data-typegroup="'+typeGroup(e.type)+'" data-kp="'+esc(e.knowledgePoint||"")+'"><summary><span class="ex-hint" data-c="act-explain"><span class="hint-open">看详解</span><span class="hint-close">收起</span></span>'
+        +'<span class="tag" data-c="'+(e.level==="基础巩固"?"lv-basic":e.level==="对口真题级"?"lv-mid":"lv-high")+'">'+esc(e.level)+'</span> <span class="tag" data-c="tp-'+typeGroup(e.type)+'">'+esc(e.type)+"</span>"
         +(e.methods&&e.methods.length?' <span class="tag">'+e.methods.map(esc).join(" / ")+"</span>":"")
         +"<h4>"+esc(e.title)+'</h4><p class="prob">'+esc(e.problem)+"</p></summary><div class=\"body\"></div></details>";
     });
@@ -587,7 +668,7 @@ function examsPage(){
   var names={yuwen:"语文",shuxue:"数学",yingyu:"英语"};
   var bySubject={};
   D.ZHENTI.forEach(function(f){(bySubject[f.subject]=bySubject[f.subject]||[]).push(f);});
-  var h=header("zhenti")+'<div class="wrap"><h1 class="page">历年真题目录</h1>'
+  var h=header("zhenti")+'<div class="wrap" data-c="zhenti"><h1 class="page">历年真题目录</h1>'
     +'<p class="lead">'+esc(D.EXAM_COVERAGE_NOTE)+'</p><p class="muted">目录索引（科目 / 年份 / 试卷与答案 / 页数），共 '+D.ZHENTI.length+' 份；试卷原件请以学校或官方渠道发放的版本为准。</p>';
   ["yuwen","shuxue","yingyu"].forEach(function(sid){
     var files=bySubject[sid]||[],byYear={};

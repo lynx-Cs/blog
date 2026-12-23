@@ -10,7 +10,9 @@
 <style>
 :root{color-scheme:light dark;--bg:#eef1f6;--surface:#fff;--surface2:#f4f6fa;--text:#16233c;--dim:#54637c;--border:#d8dfea;--accent:#0e7490;--accent-soft:#e0f2f7;--on-accent:#fff;--warn:#b45309;--warn-bg:#fdf3e3;--warn-border:#ecd3a3;--mark:#ffe08a;--danger:#b3402f;--radius:14px}
 @media(prefers-color-scheme:dark){:root{--bg:#0b1120;--surface:#131c30;--surface2:#1a2742;--text:#e6ecf7;--dim:#9fb0c9;--border:#27375a;--accent:#38bdf8;--accent-soft:#12314a;--on-accent:#082f49;--warn:#f2b56b;--warn-bg:#2e2410;--warn-border:#6e5a26;--mark:#8a6d1f;--danger:#ff9a8a}}
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+::selection{background:rgba(44,90,168,.16)}
+@media(prefers-color-scheme:dark){::selection{background:rgba(147,184,240,.30)}}
 html{scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
 body{margin:0;background:var(--bg);color:var(--text);font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;font-size:16px;line-height:1.75;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
@@ -88,10 +90,14 @@ details.fold summary{cursor:pointer;font-weight:700;min-height:48px;display:flex
 .kp-line{display:flex;gap:9px}
 .kp-line .kp-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:0 0 auto;margin-top:12px}
 .kp-line span:last-child{min-width:0}
-.formula-list{margin-top:16px;border-top:1px dashed var(--border);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.formula-list{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;margin-top:0;padding-top:0;border-top:1px dashed transparent;transition:grid-template-rows .26s ease,opacity .22s ease,margin-top .26s ease,padding-top .26s ease,border-color .26s ease,visibility 0s linear .26s}
+.formula-list.open{grid-template-rows:1fr;opacity:1;visibility:visible;margin-top:16px;padding-top:14px;border-top-color:var(--border);transition:grid-template-rows .26s ease,opacity .22s ease,margin-top .26s ease,padding-top .26s ease,border-color .26s ease}
+.formula-list-in{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+@media(prefers-reduced-motion:reduce){.formula-list,.formula-detail,.knowledge-card{transition:none!important}}
 .formula-row{scroll-margin-top:170px}
-.formula-toggle{display:block;width:100%;text-align:left;border:1px solid var(--border);background:var(--surface2);border-radius:12px;padding:12px 15px;cursor:pointer;color:var(--text);min-height:48px}
+.formula-toggle{display:block;width:100%;text-align:left;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:12px 15px;cursor:pointer;color:var(--text);min-height:48px;transition:border-color .2s ease,transform .15s ease}
 .formula-toggle:hover{border-color:var(--accent)}
+.formula-toggle:active{transform:scale(.995)}
 .formula-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .formula-name{font-size:13.5px;font-weight:800;color:var(--accent)}
 .formula-hint{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--accent);white-space:nowrap}
@@ -100,7 +106,10 @@ details.fold summary{cursor:pointer;font-weight:700;min-height:48px;display:flex
 .formula-toggle[aria-expanded="true"] .hint-close{display:inline}
 .formula-toggle[aria-expanded="true"]{border-color:var(--accent);border-bottom-left-radius:0;border-bottom-right-radius:0}
 .formula-block{display:block;margin:7px 0 0;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"PingFang SC","Microsoft YaHei",monospace;font-size:15px;font-weight:600;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
-.formula-detail{border:1px solid var(--accent);border-top:none;border-radius:0 0 12px 12px;padding:6px 15px 13px;background:var(--surface)}
+.formula-detail{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;border:1px solid var(--border);border-top:none;border-radius:0 0 12px 12px;background:var(--surface2);transition:grid-template-rows .26s ease,opacity .22s ease,visibility 0s linear .26s}
+.formula-detail.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .26s ease,opacity .22s ease}
+.formula-detail-in{min-height:0;overflow:hidden;padding:2px 15px 0}
+.formula-meta:last-child{margin-bottom:13px}
 .formula-detail[hidden]{display:none}
 .formula-meta{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;margin-top:10px;font-size:14.5px;line-height:1.85}
 .formula-meta b{text-align:center;border-radius:7px;background:var(--accent-soft);color:var(--accent);font-size:13px;height:fit-content;padding:1px 0;margin-top:2px}
@@ -197,25 +206,27 @@ body.notice-open{overflow:hidden}
 .filters .btn[data-c]{color:var(--sc);font-weight:600}
 .filters .btn[data-c]:hover{background:var(--sc-soft)}
 .filters .btn[aria-pressed="true"]{background-color:var(--sc);color:var(--sc-on);border-color:var(--sc);font-weight:800}
-.knowledge-card{border-left:3px solid var(--sc,var(--border));box-shadow:var(--shadow)}
+.knowledge-card{border-left:3px solid var(--sc,var(--border));box-shadow:var(--shadow);transition:border-color .25s ease,box-shadow .25s ease}
+.knowledge-card.kp-open{border-color:var(--sc,var(--border));border-left-color:var(--sc,var(--border));background:var(--surface);box-shadow:0 2px 6px rgba(22,35,60,.08),0 10px 24px rgba(22,35,60,.07)}
+.knowledge-card[data-kp-card]:active{border-color:var(--sc,var(--border))}
 .knowledge-card[data-kp-card]{cursor:pointer}
 .formula-list,.kp-foot{cursor:auto}
 .kp-index{color:var(--sc);background:var(--sc-soft)}
-.core-panel{background:var(--sc-soft)}
+.core-panel{background:var(--surface2);box-shadow:inset 3px 0 0 var(--sc)}
 .panel-label{color:var(--sc)}
 .kp-line .kp-dot{background:var(--sc)}
 .kp-formula-hint{margin-left:auto;border:1px solid var(--sc);background:var(--sc-soft);color:var(--sc);border-radius:999px;padding:5px 13px;font-size:12.5px;font-weight:700;cursor:pointer;min-height:36px;white-space:nowrap;transition:transform .15s ease}
 .kp-formula-hint:hover{border-color:var(--sc)}
 .kp-formula-hint:active{transform:scale(.97)}
 .kp-formula-hint .hint-close{display:none}
-.kp-formula-hint[aria-expanded="true"]{background-color:var(--sc);color:var(--sc-on);background-image:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%)}
+.kp-formula-hint[aria-expanded="true"]{background-color:var(--sc-soft);color:var(--sc);background-image:none;box-shadow:inset 0 0 0 1px var(--sc)}
 .kp-formula-hint[aria-expanded="true"] .hint-open{display:none}
 .kp-formula-hint[aria-expanded="true"] .hint-close{display:inline}
 .formula-list[hidden]{display:none}
 .formula-toggle:hover{border-color:var(--sc)}
 .formula-toggle[aria-expanded="true"]{border-color:var(--sc)}
 .formula-name,.formula-hint{color:var(--sc)}
-.formula-detail{border-color:var(--sc)}
+.formula-detail{border-color:var(--border)}
 .formula-meta b{background:var(--sc-soft);color:var(--sc)}
 .jump{color:var(--sc);border-color:var(--sc);background:var(--surface);font-weight:700;transition:transform .15s ease}
 .jump:hover{background:var(--sc-soft)}
@@ -245,8 +256,9 @@ details.ex .lbl{color:var(--sc)}
 }
 @media print{
   .topbar,.msg-fab,.back-top,.tabs,.filters,.notice-backdrop,.ex-hint,.formula-hint{display:none!important}
-  .formula-detail{display:block!important;border:none;padding:0}
-  .formula-list{display:flex!important}
+  .formula-detail{display:block!important;border:none;opacity:1!important;visibility:visible!important}
+  .formula-list{display:block!important;opacity:1!important;visibility:visible!important}
+  .formula-list-in,.formula-detail-in{overflow:visible}
   .kp-formula-hint{display:none!important}
   body{background:#fff}
   .knowledge-card,details.ex{content-visibility:visible}
@@ -389,24 +401,45 @@ function applyExampleFilter(){
   if(cur.banner){cur.banner.hidden=!cur.activeKp;if(cur.activeKp)cur.bannerText.textContent="正在看知识卡「"+cur.activeKp+"」的对应例题";}
 }
 function formulaMeta(label,text,cls){return text?'<div class="formula-meta'+(cls?" "+cls:"")+'"><b>'+label+"</b><span>"+esc(text)+"</span></div>":"";}
-function setFormulaOpen(btn,open){
+var reduceMotionMq=window.matchMedia?window.matchMedia("(prefers-reduced-motion: reduce)"):null;
+function animateOpen(el,open,instant){
+  if(!el)return;
+  var seq=(el._animSeq||0)+1;el._animSeq=seq;
+  if(el._animT){clearTimeout(el._animT);el._animT=null;}
+  if(instant||(reduceMotionMq&&reduceMotionMq.matches)){
+    el.classList.toggle("open",open);el.hidden=!open;
+    if(open){el.removeAttribute("aria-hidden");el.inert=false;}
+    else{el.setAttribute("aria-hidden","true");el.inert=true;}
+    return;
+  }
+  if(open){
+    el.hidden=false;el.removeAttribute("aria-hidden");el.inert=false;
+    void el.offsetHeight;
+    requestAnimationFrame(function(){if(el._animSeq===seq)el.classList.add("open");});
+  }else{
+    el.setAttribute("aria-hidden","true");el.inert=true;
+    el.classList.remove("open");
+    el._animT=setTimeout(function(){if(el._animSeq===seq){el.hidden=true;}el._animT=null;},280);
+  }
+}
+function setFormulaOpen(btn,open,instant){
   var detail=document.getElementById(btn.getAttribute("aria-controls"));
   btn.setAttribute("aria-expanded",open?"true":"false");
   if(detail){
     if(open&&!detail.getAttribute("data-filled")&&cur){
       detail.setAttribute("data-filled","1");
       var f=cur.study.formulas[+btn.getAttribute("data-fm")];
-      if(f)detail.innerHTML=formulaMeta("变式",f.variant)+formulaMeta("推导",f.derivation)+formulaMeta("条件",f.condition)+formulaMeta("易错",f.note,"danger")+formulaMeta("速记",f.mnemonic);
+      if(f)detail.innerHTML='<div class="formula-detail-in">'+formulaMeta("变式",f.variant)+formulaMeta("推导",f.derivation)+formulaMeta("条件",f.condition)+formulaMeta("易错",f.note,"danger")+formulaMeta("速记",f.mnemonic)+"</div>";
     }
-    detail.hidden=!open;
+    animateOpen(detail,open,instant);
   }
 }
-function setCardOpen(card,open){
+function setCardOpen(card,open,instant){
   var btn=card.querySelector("[data-kp-toggle]");if(!btn)return;
   var list=document.getElementById(btn.getAttribute("aria-controls"));
   btn.setAttribute("aria-expanded",open?"true":"false");
   card.classList.toggle("kp-open",open);
-  if(list)list.hidden=!open;
+  animateOpen(list,open,instant);
 }
 function scrollToId(id){
   if(cur){
@@ -418,9 +451,9 @@ function scrollToId(id){
   if(sec&&sec.style.display==="none")setTierFilter("全部");
   if(el.tagName==="DETAILS"){fillExample(el);el.open=true;}
   var card=(el.classList&&el.classList.contains("knowledge-card"))?el:(el.closest?el.closest("[data-kp-card]"):null);
-  if(card)setCardOpen(card,true);
+  if(card)setCardOpen(card,true,true);
   var ft=el.querySelector?el.querySelector("[data-formula-toggle]"):null;
-  if(ft&&ft.getAttribute("aria-expanded")!=="true")setFormulaOpen(ft,true);
+  if(ft&&ft.getAttribute("aria-expanded")!=="true")setFormulaOpen(ft,true,true);
   var far=Math.abs(el.getBoundingClientRect().top)>window.innerHeight*1.5;
   var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(far||reduced){
@@ -589,7 +622,7 @@ function boardPage(id,target){
           return bl.type==="li"?'<p class="kp-line"><span class="kp-dot"></span><span>'+esc(bl.text)+"</span></p>":"<p>"+esc(bl.text)+"</p>";
         }).join("")+"</div>";
         if(rows.length){
-          h+='<div class="formula-list" data-c="act-formula" id="kp-fm-'+x.i+'" hidden>'+rows.map(function(y){
+          h+='<div class="formula-list" data-c="act-formula" id="kp-fm-'+x.i+'" hidden><div class="formula-list-in">'+rows.map(function(y){
             var f=y.f;
             var labels=[["变式",f.variant],["推导",f.derivation],["条件",f.condition],["易错",f.note],["速记",f.mnemonic]].filter(function(p){return p[1];}).map(function(p){return p[0];});
             if(!labels.length)return '<div class="formula-row" id="fm-'+y.i+'"><div class="formula-toggle" style="cursor:default"><span class="formula-head"><span class="formula-name">公式/语法 · '+esc(f.name)+"</span></span><span class=\"formula-block\">"+esc(f.formula)+"</span></div></div>";
@@ -600,7 +633,7 @@ function boardPage(id,target){
               +'<span class="formula-hint"><span class="hint-open">点击展开 · '+labels.join(" / ")+'</span><span class="hint-close">收起</span></span></span>'
               +'<span class="formula-block">'+esc(f.formula)+"</span></button>"
               +'<div class="formula-detail" id="fm-detail-'+y.i+'" hidden></div></div>';
-          }).join("")+"</div>";
+          }).join("")+"</div></div>";
         }
         if(x.k.memory)h+='<p class="memory-panel"><span class="panel-label">记忆</span>'+esc(x.k.memory)+"</p>";
         h+='<div class="kp-foot"><span class="muted">对应例题 '+mine.total+" 道</span>"
